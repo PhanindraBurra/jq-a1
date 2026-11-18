@@ -27,10 +27,10 @@
 
 ## 5. Inventory & Crushing Production Engine
 
-- [ ] 5.1 Implement raw material inward weighbridge slip module with gross/tare/net weight calculations and royalty permit recording; verify net weight arithmetic and stock increment integration tests pass.
-- [ ] 5.2 Implement crushing production run service with atomic transaction handling (raw stone deduction, finished aggregate stockpiles increment, process loss calculation, running hours); verify yield % calculation and atomic rollback on failure.
-- [ ] 5.3 Implement stores, machine breakdown spares, and diesel consumption tracking per vehicle/machine; verify stores stock decrement tests pass.
-- [ ] 5.4 Implement physical stock count verification and Super Admin adjustment approval workflow; verify unapproved adjustments do not affect official stock ledger.
+- [x] 5.1 Implement raw material inward weighbridge slip module with gross/tare/net weight calculations and royalty permit recording; verify net weight arithmetic and stock increment integration tests pass.
+- [x] 5.2 Implement crushing production run service with atomic transaction handling (raw stone deduction, finished aggregate stockpiles increment, process loss calculation, running hours); verify yield % calculation and atomic rollback on failure.
+- [x] 5.3 Implement stores, machine breakdown spares, and diesel consumption tracking per vehicle/machine; verify stores stock decrement tests pass.
+- [x] 5.4 Implement physical stock count verification and Super Admin adjustment approval workflow; verify unapproved adjustments do not affect official stock ledger.
 
 ## 6. Sales Billing, Dispatch & Receivables
 

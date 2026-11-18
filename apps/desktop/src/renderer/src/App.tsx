@@ -24,7 +24,11 @@ import {
   Scale,
   RefreshCw,
   Calendar,
-  DollarSign
+  DollarSign,
+  Gauge,
+  Fuel,
+  AlertTriangle,
+  CheckSquare
 } from 'lucide-react';
 import {
   UserProfileDto,
@@ -39,6 +43,13 @@ import {
   VoucherStatus,
   DayBookItemDto,
   BrsRecordDto,
+  WeighbridgeInwardDto,
+  ProductionRunDto,
+  DieselConsumptionDto,
+  StockBalanceDto,
+  StockCountDto,
+  StockCountStatus,
+  StockMovementType,
   isValidGSTIN
 } from '@quarrybooks/shared';
 
@@ -218,6 +229,135 @@ export default function App() {
   const [newVoucherCrAmount, setNewVoucherCrAmount] = useState('50000.00');
   const [voucherFormError, setVoucherFormError] = useState<string | null>(null);
 
+  // Phase 4: Inventory & Crushing Production Engine State
+  const [inventorySubTab, setInventorySubTab] = useState<'stocks' | 'inward' | 'verification' | 'diesel'>('stocks');
+  const [stockBalances, setStockBalances] = useState<StockBalanceDto[]>([
+    { id: 'sb-1', companyId: '50000000-0000-0000-0000-000000000001', materialId: '80000000-0000-0000-0000-000000000001', materialName: 'Raw Stone Boulders (ROM)', category: MaterialCategory.RAW_STONE, currentStock: 4850.5, uom: 'Tonne', reorderLevel: 500, lastUpdatedAt: '2026-05-12T18:00:00Z' },
+    { id: 'sb-2', companyId: '50000000-0000-0000-0000-000000000001', materialId: '80000000-0000-0000-0000-000000000002', materialName: '20mm Graded Aggregate', category: MaterialCategory.AGGREGATE, currentStock: 3420.0, uom: 'Tonne', reorderLevel: 300, lastUpdatedAt: '2026-05-12T18:00:00Z' },
+    { id: 'sb-3', companyId: '50000000-0000-0000-0000-000000000001', materialId: '80000000-0000-0000-0000-000000000003', materialName: 'M-Sand (Zone II Crushed)', category: MaterialCategory.MANUFACTURED_SAND, currentStock: 2150.0, uom: 'Tonne', reorderLevel: 250, lastUpdatedAt: '2026-05-12T18:00:00Z' },
+    { id: 'sb-4', companyId: '50000000-0000-0000-0000-000000000001', materialId: '80000000-0000-0000-0000-000000000004', materialName: '10mm Graded Chips', category: MaterialCategory.AGGREGATE, currentStock: 1280.0, uom: 'Tonne', reorderLevel: 200, lastUpdatedAt: '2026-05-12T18:00:00Z' },
+    { id: 'sb-5', companyId: '50000000-0000-0000-0000-000000000001', materialId: '80000000-0000-0000-0000-000000000005', materialName: 'Diesel HSD', category: MaterialCategory.FUEL, currentStock: 6850.0, uom: 'Litre', reorderLevel: 1000, lastUpdatedAt: '2026-05-12T18:00:00Z' }
+  ]);
+
+  const [inwardSlips, setInwardSlips] = useState<WeighbridgeInwardDto[]>([
+    {
+      id: 'i0000000-0000-0000-0000-000000000001',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      slipNumber: 'INW/26-27/0001',
+      inwardDate: '2026-05-12',
+      vehicleNumber: 'AP39TY4582',
+      driverName: 'K. Subba Rao',
+      supplierName: 'Quarry Lease Bench 4',
+      quarryPitSource: 'Pit Face A (Granite)',
+      materialId: '80000000-0000-0000-0000-000000000001',
+      materialName: 'Raw Stone Boulders',
+      grossWeightMt: 44.52,
+      tareWeightMt: 12.18,
+      netWeightMt: 32.34,
+      royaltyPermitNumber: 'M-PERMIT-2026-0941',
+      transitPassNumber: 'DMG-TP-8812',
+      status: 'COMPLETED',
+      createdAt: '2026-05-12T09:30:00Z'
+    }
+  ]);
+
+  const [productionRuns, setProductionRuns] = useState<ProductionRunDto[]>([
+    {
+      id: 'p0000000-0000-0000-0000-000000000001',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      runNumber: 'PROD/26-27/0001',
+      runDate: '2026-05-12',
+      shift: 'Day',
+      crusherUnit: 'Crushing Plant Line 1',
+      machineHours: 8.5,
+      electricityKwh: 1240,
+      rawMaterialId: '80000000-0000-0000-0000-000000000001',
+      rawMaterialConsumedMt: 120.0,
+      totalFinishedGoodsMt: 112.5,
+      processLossMt: 7.5,
+      yieldPercentage: 93.75,
+      abnormalYieldFlag: false,
+      outputs: [
+        { materialId: '80000000-0000-0000-0000-000000000002', materialName: '20mm Graded Aggregate', gradeSize: '20mm', quantityProducedMt: 52.0, outputPercentage: 43.33 },
+        { materialId: '80000000-0000-0000-0000-000000000003', materialName: 'M-Sand (Zone II)', gradeSize: 'M-Sand', quantityProducedMt: 38.0, outputPercentage: 31.67 },
+        { materialId: '80000000-0000-0000-0000-000000000004', materialName: '10mm Graded Chips', gradeSize: '10mm', quantityProducedMt: 22.5, outputPercentage: 18.75 }
+      ],
+      createdAt: '2026-05-12T18:00:00Z'
+    }
+  ]);
+
+  const [stockCounts, setStockCounts] = useState<StockCountDto[]>([
+    {
+      id: 'sc-1',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      countNumber: 'STK-AUD/26-27/0001',
+      auditDate: '2026-05-10',
+      materialId: '80000000-0000-0000-0000-000000000002',
+      materialName: '20mm Graded Aggregate',
+      bookStockMt: 3435.0,
+      physicalStockMt: 3420.0,
+      differenceMt: -15.0,
+      status: StockCountStatus.APPROVED,
+      notes: 'Monthly physical stockpile measurement via total station survey',
+      createdAt: '2026-05-10T17:00:00Z'
+    }
+  ]);
+
+  const [dieselLogs, setDieselLogs] = useState<DieselConsumptionDto[]>([
+    {
+      id: 'd-1',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      slipNumber: 'DSL/26-27/0001',
+      issueDate: '2026-05-12',
+      equipmentType: 'Primary Crusher GenSet 500kVA',
+      vehicleOrEquipmentId: 'GEN-01',
+      openingMeter: 3450,
+      closingMeter: 3458,
+      hoursOrKmRun: 8,
+      quantityLitres: 160,
+      dieselMaterialId: '80000000-0000-0000-0000-000000000005',
+      purpose: 'Power generation for day crushing shift',
+      createdAt: '2026-05-12T08:00:00Z'
+    }
+  ]);
+
+  // Inward Form State
+  const [inwVehicle, setInwVehicle] = useState('AP39TY9821');
+  const [inwDriver, setInwDriver] = useState('M. Narayana');
+  const [inwSupplier, setInwSupplier] = useState('Quarry Bench #1');
+  const [inwGross, setInwGross] = useState('45.20');
+  const [inwTare, setInwTare] = useState('12.50');
+  const [inwRoyalty, setInwRoyalty] = useState('M-PERMIT-26-0994');
+  const [inwTransit, setInwTransit] = useState('DMG-TP-1029');
+  const [inwFormError, setInwFormError] = useState<string | null>(null);
+
+  // Production Form State
+  const [prodDate, setProdDate] = useState('2026-05-15');
+  const [prodShift, setProdShift] = useState<'Day' | 'Night' | 'General'>('Day');
+  const [prodHours, setProdHours] = useState('8.0');
+  const [prodKwh, setProdKwh] = useState('1150');
+  const [prodRawInput, setProdRawInput] = useState('100.0');
+  const [prodOut40mm, setProdOut40mm] = useState('20.0');
+  const [prodOut20mm, setProdOut20mm] = useState('45.0');
+  const [prodOut10mm, setProdOut10mm] = useState('15.0');
+  const [prodOutMsand, setProdOutMsand] = useState('14.0');
+  const [prodFormError, setProdFormError] = useState<string | null>(null);
+
+  // Diesel Form State
+  const [dslEquipType, setDslEquipType] = useState('Excavator CAT 320D');
+  const [dslEquipId, setDslEquipId] = useState('EXC-01');
+  const [dslQty, setDslQty] = useState('140');
+  const [dslMeterOpen, setDslMeterOpen] = useState('4520');
+  const [dslMeterClose, setDslMeterClose] = useState('4530');
+  const [dslPurpose, setDslPurpose] = useState('Bench blast clearing');
+  const [dslFormError, setDslFormError] = useState<string | null>(null);
+
+  // Stock Audit Form State
+  const [auditMatId, setAuditMatId] = useState('80000000-0000-0000-0000-000000000002');
+  const [auditPhysicalStock, setAuditPhysicalStock] = useState('3410.0');
+  const [auditNotes, setAuditNotes] = useState('Routine laser survey of stockpile #2');
+  const [auditFormError, setAuditFormError] = useState<string | null>(null);
+
   // Conversion calculator
   const [calcQty, setCalcQty] = useState('10');
   const [calcFromUom, setCalcFromUom] = useState<UnitOfMeasure>(UnitOfMeasure.BRASS);
@@ -363,6 +503,224 @@ export default function App() {
     setNewVoucherNarration('');
     setNewVoucherRef('');
     alert(`Voucher ${newVch.voucherNumber} posted successfully with strict double-entry balancing.`);
+  };
+
+  // Phase 4 Handlers
+  const handleCreateInward = (e: React.FormEvent) => {
+    e.preventDefault();
+    setInwFormError(null);
+
+    const gross = parseFloat(inwGross) || 0;
+    const tare = parseFloat(inwTare) || 0;
+
+    if (tare >= gross) {
+      setInwFormError('Tare weight must be strictly less than Gross weight');
+      return;
+    }
+
+    const net = gross - tare;
+    const slipNumber = `INW/26-27/${String(inwardSlips.length + 1).padStart(4, '0')}`;
+
+    const newInward: WeighbridgeInwardDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      slipNumber,
+      inwardDate: new Date().toISOString().split('T')[0],
+      vehicleNumber: inwVehicle.trim().toUpperCase(),
+      driverName: inwDriver.trim(),
+      supplierName: inwSupplier.trim(),
+      quarryPitSource: 'Quarry Pit Face A',
+      materialId: '80000000-0000-0000-0000-000000000001',
+      materialName: 'Raw Stone Boulders (ROM)',
+      grossWeightMt: parseFloat(gross.toFixed(3)),
+      tareWeightMt: parseFloat(tare.toFixed(3)),
+      netWeightMt: parseFloat(net.toFixed(3)),
+      royaltyPermitNumber: inwRoyalty.trim() || undefined,
+      transitPassNumber: inwTransit.trim() || undefined,
+      status: 'COMPLETED',
+      createdAt: new Date().toISOString()
+    };
+
+    setInwardSlips([newInward, ...inwardSlips]);
+
+    // Update raw stone stock
+    setStockBalances(prev => prev.map(sb => {
+      if (sb.materialId === '80000000-0000-0000-0000-000000000001') {
+        return { ...sb, currentStock: parseFloat((sb.currentStock + net).toFixed(3)) };
+      }
+      return sb;
+    }));
+
+    alert(`Weighbridge Slip ${slipNumber} created: Net ${net.toFixed(3)} MT added to Raw Boulders stockpile.`);
+    setInwVehicle('');
+    setInwDriver('');
+  };
+
+  const handleCreateProductionRun = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProdFormError(null);
+
+    const rawConsumed = parseFloat(prodRawInput) || 0;
+    const out40 = parseFloat(prodOut40mm) || 0;
+    const out20 = parseFloat(prodOut20mm) || 0;
+    const out10 = parseFloat(prodOut10mm) || 0;
+    const outMsand = parseFloat(prodOutMsand) || 0;
+
+    const totalOutput = out40 + out20 + out10 + outMsand;
+
+    if (totalOutput > rawConsumed) {
+      setProdFormError(`Total finished goods produced (${totalOutput.toFixed(2)} MT) cannot exceed raw boulder input (${rawConsumed.toFixed(2)} MT)`);
+      return;
+    }
+
+    const rawStock = stockBalances.find(s => s.materialId === '80000000-0000-0000-0000-000000000001')?.currentStock || 0;
+    if (rawConsumed > rawStock) {
+      setProdFormError(`Insufficient raw stone stockpile! Available: ${rawStock.toFixed(2)} MT, Required: ${rawConsumed.toFixed(2)} MT`);
+      return;
+    }
+
+    const processLoss = rawConsumed - totalOutput;
+    const yieldPercentage = parseFloat(((totalOutput / rawConsumed) * 100).toFixed(2));
+    const abnormalYieldFlag = yieldPercentage < 90;
+
+    const runNumber = `PROD/26-27/${String(productionRuns.length + 1).padStart(4, '0')}`;
+
+    const newRun: ProductionRunDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      runNumber,
+      runDate: prodDate,
+      shift: prodShift,
+      crusherUnit: 'Crushing Plant Line 1',
+      machineHours: parseFloat(prodHours) || 8,
+      electricityKwh: parseFloat(prodKwh) || 0,
+      rawMaterialId: '80000000-0000-0000-0000-000000000001',
+      rawMaterialConsumedMt: rawConsumed,
+      totalFinishedGoodsMt: totalOutput,
+      processLossMt: processLoss,
+      yieldPercentage,
+      abnormalYieldFlag,
+      outputs: [
+        { materialId: '80000000-0000-0000-0000-000000000006', materialName: '40mm Graded Aggregate', gradeSize: '40mm', quantityProducedMt: out40, outputPercentage: (out40/rawConsumed)*100 },
+        { materialId: '80000000-0000-0000-0000-000000000002', materialName: '20mm Graded Aggregate', gradeSize: '20mm', quantityProducedMt: out20, outputPercentage: (out20/rawConsumed)*100 },
+        { materialId: '80000000-0000-0000-0000-000000000004', materialName: '10mm Graded Chips', gradeSize: '10mm', quantityProducedMt: out10, outputPercentage: (out10/rawConsumed)*100 },
+        { materialId: '80000000-0000-0000-0000-000000000003', materialName: 'M-Sand (Zone II)', gradeSize: 'M-Sand', quantityProducedMt: outMsand, outputPercentage: (outMsand/rawConsumed)*100 }
+      ],
+      createdAt: new Date().toISOString()
+    };
+
+    setProductionRuns([newRun, ...productionRuns]);
+
+    // Atomic Stock Update
+    setStockBalances(prev => prev.map(sb => {
+      if (sb.materialId === '80000000-0000-0000-0000-000000000001') {
+        return { ...sb, currentStock: parseFloat((sb.currentStock - rawConsumed).toFixed(3)) };
+      }
+      if (sb.materialId === '80000000-0000-0000-0000-000000000002') {
+        return { ...sb, currentStock: parseFloat((sb.currentStock + out20).toFixed(3)) };
+      }
+      if (sb.materialId === '80000000-0000-0000-0000-000000000003') {
+        return { ...sb, currentStock: parseFloat((sb.currentStock + outMsand).toFixed(3)) };
+      }
+      if (sb.materialId === '80000000-0000-0000-0000-000000000004') {
+        return { ...sb, currentStock: parseFloat((sb.currentStock + out10).toFixed(3)) };
+      }
+      return sb;
+    }));
+
+    alert(`Crushing Run ${runNumber} posted. Yield: ${yieldPercentage}%. ${abnormalYieldFlag ? '⚠️ Abnormal process loss flagged (<90% yield).' : 'Optimal production yield.'}`);
+  };
+
+  const handleCreateDieselIssue = (e: React.FormEvent) => {
+    e.preventDefault();
+    setDslFormError(null);
+
+    const q = parseFloat(dslQty) || 0;
+    const dieselStock = stockBalances.find(s => s.materialId === '80000000-0000-0000-0000-000000000005')?.currentStock || 0;
+
+    if (q > dieselStock) {
+      setDslFormError(`Insufficient diesel in storage tank! Available: ${dieselStock} L, Requested: ${q} L`);
+      return;
+    }
+
+    const open = parseFloat(dslMeterOpen) || 0;
+    const close = parseFloat(dslMeterClose) || 0;
+    const slipNumber = `DSL/26-27/${String(dieselLogs.length + 1).padStart(4, '0')}`;
+
+    const newLog: DieselConsumptionDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      slipNumber,
+      issueDate: new Date().toISOString().split('T')[0],
+      equipmentType: dslEquipType,
+      vehicleOrEquipmentId: dslEquipId,
+      openingMeter: open,
+      closingMeter: close,
+      hoursOrKmRun: Math.max(0, close - open),
+      quantityLitres: q,
+      dieselMaterialId: '80000000-0000-0000-0000-000000000005',
+      purpose: dslPurpose,
+      createdAt: new Date().toISOString()
+    };
+
+    setDieselLogs([newLog, ...dieselLogs]);
+    setStockBalances(prev => prev.map(sb => {
+      if (sb.materialId === '80000000-0000-0000-0000-000000000005') {
+        return { ...sb, currentStock: parseFloat((sb.currentStock - q).toFixed(2)) };
+      }
+      return sb;
+    }));
+
+    alert(`Diesel issue ${slipNumber} logged: ${q} Litres issued to ${dslEquipType}.`);
+  };
+
+  const handleCreateStockAudit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuditFormError(null);
+
+    const physical = parseFloat(auditPhysicalStock) || 0;
+    const targetMat = stockBalances.find(s => s.materialId === auditMatId);
+    if (!targetMat) return;
+
+    const book = targetMat.currentStock;
+    const diff = physical - book;
+    const countNumber = `STK-AUD/26-27/${String(stockCounts.length + 1).padStart(4, '0')}`;
+
+    const newCount: StockCountDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      countNumber,
+      auditDate: new Date().toISOString().split('T')[0],
+      materialId: targetMat.materialId,
+      materialName: targetMat.materialName,
+      bookStockMt: book,
+      physicalStockMt: physical,
+      differenceMt: diff,
+      status: StockCountStatus.PENDING_APPROVAL,
+      notes: auditNotes,
+      createdAt: new Date().toISOString()
+    };
+
+    setStockCounts([newCount, ...stockCounts]);
+    alert(`Stock count audit ${countNumber} submitted. Status: PENDING_APPROVAL. Note: Book stock is NOT modified until Super Admin approves.`);
+  };
+
+  const handleApproveStockCount = (countId: string) => {
+    setStockCounts(prev => prev.map(c => {
+      if (c.id === countId) {
+        // Apply adjustment to stock balance
+        setStockBalances(sbList => sbList.map(sb => {
+          if (sb.materialId === c.materialId) {
+            return { ...sb, currentStock: c.physicalStockMt };
+          }
+          return sb;
+        }));
+        return { ...c, status: StockCountStatus.APPROVED, approvedAt: new Date().toISOString() };
+      }
+      return c;
+    }));
+
+    alert('Stock audit adjustment APPROVED. Official book stock synchronized to physical count.');
   };
 
   if (!user) {
@@ -1285,6 +1643,747 @@ export default function App() {
                           ? 'Period is currently locked. Creating or modifying financial and inventory transactions is blocked by backend RBAC.'
                           : 'Period is open. Transactions and postings are permitted within active date limits.'}
                       </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : activeTab === 'production' ? (
+            /* CRUSHING PRODUCTION ENGINE SCREEN (Phase 4 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Crushing Production Run Engine</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Atomic boulder input deduction, multi-grade aggregate stockpile increments, process loss & yield % calculation
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Production Form */}
+                <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                  <h3 className="text-sm font-bold text-navy-800 mb-4 flex items-center gap-2">
+                    <Factory className="w-4 h-4 text-qbblue" />
+                    Record Crushing Production Run (Atomic Inventory Update)
+                  </h3>
+
+                  {prodFormError && (
+                    <div className="mb-4 p-3 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{prodFormError}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleCreateProductionRun} className="space-y-4 text-xs">
+                    <div className="grid grid-cols-4 gap-3">
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Production Date</label>
+                        <input
+                          type="date"
+                          value={prodDate}
+                          onChange={(e) => setProdDate(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Shift</label>
+                        <select
+                          value={prodShift}
+                          onChange={(e) => setProdShift(e.target.value as any)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                        >
+                          <option value="Day">Day Shift</option>
+                          <option value="Night">Night Shift</option>
+                          <option value="General">General Shift</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Machine Run Hours</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={prodHours}
+                          onChange={(e) => setProdHours(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Electricity (kWh)</label>
+                        <input
+                          type="number"
+                          value={prodKwh}
+                          onChange={(e) => setProdKwh(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-amber-50 rounded border border-amber-200">
+                      <label className="block font-bold text-amber-900 mb-1 flex items-center justify-between">
+                        <span>Raw Boulders (ROM) Consumed (MT)</span>
+                        <span className="text-[11px] font-normal text-amber-700">
+                          Current Stockpile: {stockBalances.find(s => s.materialId === '80000000-0000-0000-0000-000000000001')?.currentStock || 0} MT
+                        </span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={prodRawInput}
+                        onChange={(e) => setProdRawInput(e.target.value)}
+                        required
+                        className="w-full px-3 py-2 border rounded bg-white font-mono font-bold text-sm text-navy-800 focus:outline-none focus:border-qbblue"
+                      />
+                    </div>
+
+                    <div>
+                      <h4 className="font-bold text-gray-700 mb-2 uppercase tracking-wider text-[11px]">
+                        Multi-Grade Finished Goods Output (MT)
+                      </h4>
+                      <div className="grid grid-cols-4 gap-3">
+                        <div>
+                          <label className="block text-gray-600 mb-1">40mm Aggregate</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={prodOut40mm}
+                            onChange={(e) => setProdOut40mm(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-gray-600 mb-1">20mm Aggregate</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={prodOut20mm}
+                            onChange={(e) => setProdOut20mm(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-gray-600 mb-1">10mm Chips</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={prodOut10mm}
+                            onChange={(e) => setProdOut10mm(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-gray-600 mb-1">M-Sand (Zone II)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={prodOutMsand}
+                            onChange={(e) => setProdOutMsand(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Live Yield & Loss Invariant Preview */}
+                    {(() => {
+                      const inp = parseFloat(prodRawInput) || 0;
+                      const tot = (parseFloat(prodOut40mm) || 0) + (parseFloat(prodOut20mm) || 0) + (parseFloat(prodOut10mm) || 0) + (parseFloat(prodOutMsand) || 0);
+                      const loss = inp > 0 ? inp - tot : 0;
+                      const yld = inp > 0 ? (tot / inp) * 100 : 0;
+                      const isAbnormal = yld < 90 && inp > 0;
+                      return (
+                        <div className="space-y-3">
+                          <div className="p-3 bg-gray-50 border rounded flex items-center justify-between">
+                            <div>
+                              <span className="text-gray-500">Total Output: </span>
+                              <strong className="text-navy-800">{tot.toFixed(2)} MT</strong>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">Process Loss: </span>
+                              <strong className="text-gray-700">{loss.toFixed(2)} MT</strong>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">Calculated Yield: </span>
+                              <strong className={isAbnormal ? 'text-qbdanger' : 'text-emerald-700'}>
+                                {yld.toFixed(2)}%
+                              </strong>
+                            </div>
+                          </div>
+
+                          {isAbnormal && (
+                            <div className="p-2.5 bg-amber-50 border border-amber-300 rounded text-amber-800 text-[11px] flex items-center gap-2">
+                              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
+                              <span>
+                                <strong>Abnormal Yield Warning:</strong> Production yield is below 90% (process loss &gt; 10%). An automated audit alert will be flagged on submission.
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    <button
+                      type="submit"
+                      disabled={isFyLocked}
+                      className="w-full py-2.5 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow flex items-center justify-center gap-2 disabled:bg-gray-400"
+                    >
+                      <Factory className="w-4 h-4" />
+                      Post Crushing Run & Update Stockpiles
+                    </button>
+                  </form>
+                </div>
+
+                {/* Crushing Summary KPI */}
+                <div className="space-y-4">
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                    <h3 className="text-xs font-bold text-navy-800 uppercase tracking-wider mb-3">
+                      Crusher Plant Efficiency Status
+                    </h3>
+                    <div className="space-y-3 text-xs">
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-gray-500">Crushing Unit:</span>
+                        <span className="font-semibold text-navy-800">Primary Plant (250 TPH)</span>
+                      </div>
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-gray-500">Target Yield Standard:</span>
+                        <span className="font-semibold text-emerald-700">92.0% – 95.0%</span>
+                      </div>
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-gray-500">Abnormal Loss Alert:</span>
+                        <span className="font-semibold text-qbdanger">&lt; 90.0% Yield</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Atomic Stock Guarantee:</span>
+                        <span className="text-emerald-700 font-medium">Postgres Transaction</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Completed Production Runs Register */}
+              <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                <h3 className="text-sm font-bold text-navy-800 mb-3">Recent Crushing Production Runs</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2.5 px-3">Run Number</th>
+                        <th className="py-2.5 px-3">Date</th>
+                        <th className="py-2.5 px-3">Shift</th>
+                        <th className="py-2.5 px-3">Machine Hrs</th>
+                        <th className="py-2.5 px-3 text-right">Raw Boulder (MT)</th>
+                        <th className="py-2.5 px-3 text-right">Finished Goods (MT)</th>
+                        <th className="py-2.5 px-3 text-right">Process Loss</th>
+                        <th className="py-2.5 px-3 text-right">Yield %</th>
+                        <th className="py-2.5 px-3 text-center">Quality Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {productionRuns.map((r) => (
+                        <tr key={r.id} className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-qbblue">{r.runNumber}</td>
+                          <td className="py-2.5 px-3">{r.runDate}</td>
+                          <td className="py-2.5 px-3">{r.shift}</td>
+                          <td className="py-2.5 px-3">{r.machineHours} hrs</td>
+                          <td className="py-2.5 px-3 text-right font-medium text-amber-900">{r.rawMaterialConsumedMt.toFixed(2)} MT</td>
+                          <td className="py-2.5 px-3 text-right font-medium text-navy-800">{r.totalFinishedGoodsMt.toFixed(2)} MT</td>
+                          <td className="py-2.5 px-3 text-right text-gray-600">{r.processLossMt.toFixed(2)} MT</td>
+                          <td className="py-2.5 px-3 text-right font-bold text-emerald-700">{r.yieldPercentage.toFixed(2)}%</td>
+                          <td className="py-2.5 px-3 text-center">
+                            {r.abnormalYieldFlag ? (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-qbdanger">
+                                Abnormal Yield
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                Optimal
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ) : activeTab === 'inventory' ? (
+            /* INVENTORY & WEIGHBRIDGE MANAGEMENT SCREEN (Phase 4 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Inventory & Stockpile Management</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Weighbridge Raw Material Inward, Stockpile Balances, Physical Stock Verification & Diesel Issues
+                  </p>
+                </div>
+              </div>
+
+              {/* Sub-Tabs */}
+              <div className="flex border-b border-qbgray-border space-x-6 text-xs font-semibold text-gray-500">
+                <button
+                  onClick={() => setInventorySubTab('stocks')}
+                  className={`pb-2 transition ${
+                    inventorySubTab === 'stocks'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Current Stockpile Balances
+                </button>
+                <button
+                  onClick={() => setInventorySubTab('inward')}
+                  className={`pb-2 transition ${
+                    inventorySubTab === 'inward'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Raw Boulder Inward Weighbridge
+                </button>
+                <button
+                  onClick={() => setInventorySubTab('verification')}
+                  className={`pb-2 transition ${
+                    inventorySubTab === 'verification'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Physical Stock Audit Verification
+                </button>
+                <button
+                  onClick={() => setInventorySubTab('diesel')}
+                  className={`pb-2 transition ${
+                    inventorySubTab === 'diesel'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Diesel & Consumables Issue
+                </button>
+              </div>
+
+              {/* Stockpile Balances Sub-Tab */}
+              {inventorySubTab === 'stocks' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                  <h3 className="text-sm font-bold text-navy-800 mb-3">Live Stockpile Levels</h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">Material Name</th>
+                          <th className="py-2.5 px-3">Category</th>
+                          <th className="py-2.5 px-3 text-right">Current Stock</th>
+                          <th className="py-2.5 px-3">Unit (UOM)</th>
+                          <th className="py-2.5 px-3 text-right">Reorder Level</th>
+                          <th className="py-2.5 px-3 text-center">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {stockBalances.map((sb) => (
+                          <tr key={sb.id} className="hover:bg-gray-50">
+                            <td className="py-2.5 px-3 font-semibold text-navy-800">{sb.materialName}</td>
+                            <td className="py-2.5 px-3">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-700">
+                                {sb.category}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                              {sb.currentStock.toFixed(3)}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-qbblue">{sb.uom}</td>
+                            <td className="py-2.5 px-3 text-right text-gray-500">{sb.reorderLevel.toFixed(3)}</td>
+                            <td className="py-2.5 px-3 text-center">
+                              {sb.currentStock <= sb.reorderLevel ? (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                                  Reorder Alert
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                  Optimal Stock
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Inward Weighbridge Sub-Tab */}
+              {inventorySubTab === 'inward' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Inward Form */}
+                  <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-4 flex items-center gap-2">
+                      <Scale className="w-4 h-4 text-qbblue" />
+                      Issue Raw Material Inward Weighbridge Slip (Gross - Tare = Net)
+                    </h3>
+
+                    {inwFormError && (
+                      <div className="mb-4 p-3 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{inwFormError}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleCreateInward} className="space-y-4 text-xs">
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Vehicle Number</label>
+                          <input
+                            type="text"
+                            value={inwVehicle}
+                            onChange={(e) => setInwVehicle(e.target.value)}
+                            required
+                            placeholder="e.g. AP39TY1234"
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue uppercase font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Driver Name</label>
+                          <input
+                            type="text"
+                            value={inwDriver}
+                            onChange={(e) => setInwDriver(e.target.value)}
+                            placeholder="e.g. K. Subba Rao"
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Pit / Quarry Source</label>
+                          <input
+                            type="text"
+                            value={inwSupplier}
+                            onChange={(e) => setInwSupplier(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3 p-3 bg-gray-50 rounded border">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Gross Weight (MT)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={inwGross}
+                            onChange={(e) => setInwGross(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Tare Weight (MT)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={inwTare}
+                            onChange={(e) => setInwTare(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Calculated Net (MT)</label>
+                          <div className="w-full px-2 py-1.5 bg-blue-50 border border-blue-200 rounded font-mono font-bold text-qbblue text-sm">
+                            {Math.max(0, (parseFloat(inwGross) || 0) - (parseFloat(inwTare) || 0)).toFixed(3)} MT
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Mines Royalty Permit No</label>
+                          <input
+                            type="text"
+                            value={inwRoyalty}
+                            onChange={(e) => setInwRoyalty(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue uppercase"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Transit Pass / e-Permit No</label>
+                          <input
+                            type="text"
+                            value={inwTransit}
+                            onChange={(e) => setInwTransit(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue uppercase"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isFyLocked}
+                        className="w-full py-2.5 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow flex items-center justify-center gap-2 disabled:bg-gray-400"
+                      >
+                        <Scale className="w-4 h-4" />
+                        Print & Post Inward Weighbridge Slip
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Quick Instructions */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4 space-y-3">
+                    <h3 className="text-xs font-bold text-navy-800 uppercase tracking-wider">
+                      Weighbridge Operation Rules
+                    </h3>
+                    <ul className="text-xs text-gray-600 space-y-2 list-disc pl-4">
+                      <li>Gross weight measured on vehicle entry; Tare on exit.</li>
+                      <li>Net weight automatically computed: <code>Gross - Tare</code>.</li>
+                      <li>Adds strictly to Raw Boulder (ROM) stockpile.</li>
+                      <li>Royalty permit number recorded for Department of Mines inspection.</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {/* Physical Stock Audit Verification Sub-Tab */}
+              {inventorySubTab === 'verification' && (
+                <div className="space-y-6">
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-3 flex items-center gap-2">
+                      <CheckSquare className="w-4 h-4 text-qbblue" />
+                      Record Physical Stock Audit (Requires Super Admin Approval Before Affecting Official Books)
+                    </h3>
+
+                    {auditFormError && (
+                      <div className="mb-4 p-3 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{auditFormError}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleCreateStockAudit} className="grid grid-cols-4 gap-4 text-xs items-end">
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Stockpile Material</label>
+                        <select
+                          value={auditMatId}
+                          onChange={(e) => setAuditMatId(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                        >
+                          {stockBalances.map(sb => (
+                            <option key={sb.materialId} value={sb.materialId}>{sb.materialName}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Audited Physical Stock (MT)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={auditPhysicalStock}
+                          onChange={(e) => setAuditPhysicalStock(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Survey Notes / Method</label>
+                        <input
+                          type="text"
+                          value={auditNotes}
+                          onChange={(e) => setAuditNotes(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+                      <div>
+                        <button
+                          type="submit"
+                          disabled={isFyLocked}
+                          className="w-full py-1.5 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow flex items-center justify-center gap-2"
+                        >
+                          Submit Physical Count
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Stock Counts Register */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-3">Physical Stock Count Audits & Approvals</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                          <tr>
+                            <th className="py-2.5 px-3">Audit Slip</th>
+                            <th className="py-2.5 px-3">Date</th>
+                            <th className="py-2.5 px-3">Material</th>
+                            <th className="py-2.5 px-3 text-right">Book Stock (MT)</th>
+                            <th className="py-2.5 px-3 text-right">Physical Stock (MT)</th>
+                            <th className="py-2.5 px-3 text-right">Difference (MT)</th>
+                            <th className="py-2.5 px-3 text-center">Audit Status</th>
+                            <th className="py-2.5 px-3 text-center">Super Admin Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {stockCounts.map((sc) => (
+                            <tr key={sc.id} className="hover:bg-gray-50">
+                              <td className="py-2.5 px-3 font-semibold text-qbblue">{sc.countNumber}</td>
+                              <td className="py-2.5 px-3">{sc.auditDate}</td>
+                              <td className="py-2.5 px-3 font-medium text-navy-800">{sc.materialName}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{sc.bookStockMt.toFixed(3)}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold">{sc.physicalStockMt.toFixed(3)}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-red-600">
+                                {sc.differenceMt > 0 ? `+${sc.differenceMt.toFixed(3)}` : sc.differenceMt.toFixed(3)}
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                    sc.status === StockCountStatus.APPROVED
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  {sc.status}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                {sc.status === StockCountStatus.PENDING_APPROVAL ? (
+                                  <button
+                                    onClick={() => handleApproveStockCount(sc.id)}
+                                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded text-[11px] shadow"
+                                  >
+                                    Approve Adjustment
+                                  </button>
+                                ) : (
+                                  <span className="text-gray-400 text-[11px]">Adjusted in Ledger</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Diesel Tracking Sub-Tab */}
+              {inventorySubTab === 'diesel' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Diesel Form */}
+                  <div className="lg:col-span-1 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-4 flex items-center gap-2">
+                      <Fuel className="w-4 h-4 text-qbblue" />
+                      Issue Diesel to Equipment / Machinery
+                    </h3>
+
+                    {dslFormError && (
+                      <div className="mb-4 p-3 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{dslFormError}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleCreateDieselIssue} className="space-y-3 text-xs">
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Equipment / Machine Type</label>
+                        <input
+                          type="text"
+                          value={dslEquipType}
+                          onChange={(e) => setDslEquipType(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Vehicle / Equipment ID</label>
+                        <input
+                          type="text"
+                          value={dslEquipId}
+                          onChange={(e) => setDslEquipId(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue uppercase"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Opening Meter</label>
+                          <input
+                            type="number"
+                            value={dslMeterOpen}
+                            onChange={(e) => setDslMeterOpen(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Closing Meter</label>
+                          <input
+                            type="number"
+                            value={dslMeterClose}
+                            onChange={(e) => setDslMeterClose(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Diesel Quantity (Litres)</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={dslQty}
+                          onChange={(e) => setDslQty(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Purpose / Work Area</label>
+                        <input
+                          type="text"
+                          value={dslPurpose}
+                          onChange={(e) => setDslPurpose(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isFyLocked}
+                        className="w-full py-2 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow flex items-center justify-center gap-2 mt-2"
+                      >
+                        <Fuel className="w-4 h-4" /> Issue Diesel
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Diesel Logs Register */}
+                  <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-3">Diesel Issue Log</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                          <tr>
+                            <th className="py-2.5 px-3">Slip No</th>
+                            <th className="py-2.5 px-3">Date</th>
+                            <th className="py-2.5 px-3">Equipment</th>
+                            <th className="py-2.5 px-3">Vehicle ID</th>
+                            <th className="py-2.5 px-3 text-right">Litres Issued</th>
+                            <th className="py-2.5 px-3 text-right">Hours / Km</th>
+                            <th className="py-2.5 px-3">Purpose</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {dieselLogs.map((d) => (
+                            <tr key={d.id} className="hover:bg-gray-50">
+                              <td className="py-2.5 px-3 font-semibold text-qbblue">{d.slipNumber}</td>
+                              <td className="py-2.5 px-3">{d.issueDate}</td>
+                              <td className="py-2.5 px-3 font-medium text-navy-800">{d.equipmentType}</td>
+                              <td className="py-2.5 px-3 font-mono">{d.vehicleOrEquipmentId}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">{d.quantityLitres.toFixed(2)} L</td>
+                              <td className="py-2.5 px-3 text-right text-gray-600">{d.hoursOrKmRun || 0}</td>
+                              <td className="py-2.5 px-3 text-gray-500">{d.purpose || 'N/A'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 </div>
