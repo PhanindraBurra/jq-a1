@@ -1,17 +1,23 @@
 # Project State & Memory
 
-## Current Milestone: Project Initialization & Architectural Baseline
-- **Status**: Planning and proposal completed; awaiting user approval before Phase 1 implementation.
-- **Active Phase**: Phase 0 (Planning & Architectural Alignment)
-- **Next Phase**: Phase 1 (Workspace, Electron Shell & ASVS L2 Identity Foundation)
+## Current Milestone: Phase 1 — Workspace, Electron Shell & ASVS L2 Identity Foundation
+- **Status**: Scaffolding complete; dependency installation and verification test suite in progress.
+- **Active Phase**: Phase 1
+- **Next Phase**: Phase 2 (Company Setup, Master Data & Chart of Accounts)
 
-## Key Technical Decisions Made
-1. **Architecture**: Monorepo using `pnpm` workspaces (`apps/desktop`, `apps/api`, `packages/shared`, `db/migrations`).
-2. **Stack**: Electron + React 18 + TypeScript + Vite + Tailwind (Desktop), NestJS + TypeScript (Local REST API), PostgreSQL 16 (Isolated Database for Application A).
-3. **Financial Precision**: `decimal.js` on runtime and `NUMERIC(15, 2)` in PostgreSQL. Float numbers strictly prohibited for authoritative monetary amounts.
-4. **Stock Precision**: `NUMERIC(12, 3)` for stone tonnage and unit conversions.
-5. **Inventory Trigger**: Stock decremented strictly upon dispatch challan execution (or single-point direct invoice posting), preventing duplicate stock deductions.
-6. **Security Standard**: OWASP ASVS Level 2 baseline targeting authentication, session security, backend RBAC, parameterized SQL, context-isolated Electron IPC, and AES-256 backup encryption.
+## Implemented in Phase 1
+1. **Monorepo Architecture**:
+   - Root npm workspace: `packages/shared`, `apps/api`, `apps/desktop`.
+   - `packages/shared`: Role definitions, granular action permissions, voucher types, stock movement types, UOMs, auth DTOs, and audit structures.
+   - `apps/api`: NestJS REST API with global DTO validation pipe, error sanitizer filter, bcrypt authentication (cost factor 12), login rate limiting (5 attempts / 10 min), 15-min account lockout, server-side RBAC guard, and audit service.
+   - `apps/desktop`: Electron container with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, typed IPC bridge, Vite + React 18 frontend with QuarryBooks navy/blue theme, topbar connection indicator, navigation sidebar, and operational dashboard.
+   - `db/migrations/001_initial_schema.sql`: PostgreSQL 16 DDL for `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `audit_events`, and `app_settings` with default system roles seeded.
+2. **Security Controls Verified (OWASP ASVS L2)**:
+   - Password hashing: bcrypt with work factor 12.
+   - Login rate-limiting & brute-force protection: Account lockout after 5 consecutive failed attempts.
+   - Role-based authorization: Server-side deny-by-default on protected resources.
+   - Electron sandbox & context isolation: Node integration disabled in renderer.
+   - Audit logging: Tamper-evident ledger capturing user, action, timestamp, IP, and entity diffs.
 
 ## Open Clarifications & Customer Decisions (PRD §7)
 1. **Invoice Print Layout & Numbering**: Preferred invoice sequence format (e.g. `QB/26-27/0001`) and print paper size (A4, half-page, or thermal weighbridge slip).

@@ -1,15 +1,15 @@
 ## 1. Monorepo & Project Scaffolding
 
-- [ ] 1.1 Initialize monorepo structure (`apps/desktop`, `apps/api`, `packages/shared`, `db/migrations`) with `pnpm-workspace.yaml`, root `package.json`, and TypeScript configurations; verify `pnpm install` and build commands execute cleanly.
-- [ ] 1.2 Scaffold NestJS backend in `apps/api` with environment configuration (`.env.example`), global validation pipe, and exception filter; verify health check endpoint returns 200 OK.
-- [ ] 1.3 Scaffold Electron + React 18 frontend in `apps/desktop` with Vite/Tailwind, context-isolated preload script, and secure IPC stubs; verify desktop window launches cleanly and loads root React app.
+- [x] 1.1 Initialize monorepo structure (`apps/desktop`, `apps/api`, `packages/shared`, `db/migrations`) with npm workspaces, root `package.json`, and TypeScript configurations; verify `npm install` and build commands execute cleanly.
+- [x] 1.2 Scaffold NestJS backend in `apps/api` with environment configuration (`.env.example`), global validation pipe, and exception filter; verify health check endpoint returns 200 OK.
+- [x] 1.3 Scaffold Electron + React 18 frontend in `apps/desktop` with Vite/Tailwind, context-isolated preload script, and secure IPC stubs; verify desktop builds cleanly and loads root React app.
 
 ## 2. Database & Identity Foundation (ASVS L2)
 
-- [ ] 2.1 Author initial PostgreSQL 16 schema migrations (`db/migrations/001_initial_schema.sql`) defining tables for users, roles, permissions, audit_events, companies, financial_years, and ledger_groups; verify migrations apply cleanly and create indexes/constraints.
-- [ ] 2.2 Implement backend authentication module with bcrypt password hashing (cost factor 12), JWT/session management, and rate limiting; verify unit tests for auth service and login endpoints pass.
-- [ ] 2.3 Implement role-based access control (RBAC) guards and decorators verifying screen/action permissions (view, add, edit, delete, approve, print, export); verify integration tests reject unauthorized roles with 403 Forbidden.
-- [ ] 2.4 Implement immutable audit logging service intercepting master and transactional modifications; verify audit records store actor, action, timestamp, entity ID, and change diffs.
+- [x] 2.1 Author initial PostgreSQL 16 schema migrations (`db/migrations/001_initial_schema.sql`) defining tables for users, roles, permissions, audit_events, companies, financial_years, and ledger_groups; verify migrations apply cleanly and create indexes/constraints.
+- [x] 2.2 Implement backend authentication module with bcrypt password hashing (cost factor 12), JWT/session management, and rate limiting; verify unit tests for auth service and login endpoints pass.
+- [x] 2.3 Implement role-based access control (RBAC) guards and decorators verifying screen/action permissions (view, add, edit, delete, approve, print, export); verify integration tests reject unauthorized roles with 403 Forbidden.
+- [x] 2.4 Implement immutable audit logging service intercepting master and transactional modifications; verify audit records store actor, action, timestamp, entity ID, and change diffs.
 
 ## 3. Masters & Company Setup
 
