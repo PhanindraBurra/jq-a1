@@ -1,9 +1,9 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString, IsBoolean, IsArray, ValidateNested } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsDateString, IsBoolean, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class PurchaseBillLineRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   materialId: string;
 
   @IsNotEmpty()
@@ -36,7 +36,7 @@ export class PurchaseBillLineRequestDto {
 
 export class CreatePurchaseBillRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -52,7 +52,7 @@ export class CreatePurchaseBillRequestDto {
   billDate: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   supplierPartyId: string;
 
   @IsNotEmpty()
@@ -68,7 +68,7 @@ export class CreatePurchaseBillRequestDto {
   isInterstate?: boolean;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   inwardSlipId?: string;
 
   @IsOptional()
@@ -88,11 +88,11 @@ export class CreatePurchaseBillRequestDto {
 
 export class AllocateSupplierPaymentRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   paymentVoucherId: string;
 
   @IsNotEmpty()

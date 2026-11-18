@@ -1,8 +1,8 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString, IsBoolean } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsDateString, IsBoolean } from 'class-validator';
 
 export class CreateStockCountRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -10,7 +10,7 @@ export class CreateStockCountRequestDto {
   auditDate: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   materialId: string;
 
   @IsNotEmpty()

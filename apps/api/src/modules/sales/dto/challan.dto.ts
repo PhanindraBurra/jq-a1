@@ -1,8 +1,8 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsDateString } from 'class-validator';
 
 export class CreateDeliveryChallanRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -10,7 +10,7 @@ export class CreateDeliveryChallanRequestDto {
   dispatchDate: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   customerPartyId: string;
 
   @IsNotEmpty()
@@ -30,7 +30,7 @@ export class CreateDeliveryChallanRequestDto {
   destinationSite: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   materialId: string;
 
   @IsNotEmpty()

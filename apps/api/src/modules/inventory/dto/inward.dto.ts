@@ -1,8 +1,8 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsDateString } from 'class-validator';
 
 export class CreateInwardSlipRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -26,7 +26,7 @@ export class CreateInwardSlipRequestDto {
   driverName?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   supplierPartyId?: string;
 
   @IsOptional()
@@ -38,7 +38,7 @@ export class CreateInwardSlipRequestDto {
   quarryPitSource?: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   materialId: string;
 
   @IsNotEmpty()

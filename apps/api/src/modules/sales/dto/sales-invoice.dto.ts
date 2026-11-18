@@ -1,9 +1,9 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString, IsBoolean, IsArray, ValidateNested } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsDateString, IsBoolean, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class SalesInvoiceLineRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   materialId: string;
 
   @IsNotEmpty()
@@ -36,7 +36,7 @@ export class SalesInvoiceLineRequestDto {
 
 export class CreateSalesInvoiceRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -44,7 +44,7 @@ export class CreateSalesInvoiceRequestDto {
   invoiceDate: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   customerPartyId: string;
 
   @IsNotEmpty()
@@ -80,11 +80,11 @@ export class CreateSalesInvoiceRequestDto {
   ewayBillNumber?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   weighbridgeSlipId?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   challanId?: string;
 
   @IsOptional()
@@ -104,11 +104,11 @@ export class CreateSalesInvoiceRequestDto {
 
 export class AllocateReceiptRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   receiptVoucherId: string;
 
   @IsNotEmpty()

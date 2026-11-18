@@ -1,9 +1,9 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString, IsArray, ValidateNested, IsIn } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsDateString, IsArray, ValidateNested, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ProductionOutputLineRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   materialId: string;
 
   @IsNotEmpty()
@@ -26,7 +26,7 @@ export class ProductionOutputLineRequestDto {
 
 export class CreateProductionRunRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -59,7 +59,7 @@ export class CreateProductionRunRequestDto {
   electricityKwh?: number;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   rawMaterialId: string;
 
   @IsNotEmpty()

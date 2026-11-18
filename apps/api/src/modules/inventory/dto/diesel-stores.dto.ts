@@ -1,8 +1,8 @@
-import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString, IsIn } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsDateString, IsIn } from 'class-validator';
 
 export class CreateDieselConsumptionRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -31,7 +31,7 @@ export class CreateDieselConsumptionRequestDto {
   quantityLitres: number;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   dieselMaterialId: string;
 
   @IsOptional()
@@ -41,7 +41,7 @@ export class CreateDieselConsumptionRequestDto {
 
 export class CreateStoresIssueRequestDto {
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   companyId: string;
 
   @IsNotEmpty()
@@ -49,7 +49,7 @@ export class CreateStoresIssueRequestDto {
   issueDate: string;
 
   @IsNotEmpty()
-  @IsUUID()
+  @IsString()
   materialId: string;
 
   @IsNotEmpty()
