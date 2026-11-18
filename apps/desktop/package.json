@@ -11,7 +11,36 @@
     "build": "npm run build:renderer && npm run build:main",
     "start": "electron .",
     "dev": "vite",
+    "package:win": "electron-builder --win nsis --publish never",
     "test": "jest"
+  },
+  "build": {
+    "appId": "com.nova5.quarrybooks.app-a",
+    "productName": "QuarryBooks Official Accounting",
+    "copyright": "Copyright © 2026 Nova5 Techonologies Consulting OPC Pvt Ltd",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "QuarryBooks Application A"
+    }
   },
   "dependencies": {
     "@quarrybooks/shared": "*",

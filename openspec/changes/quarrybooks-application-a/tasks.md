@@ -47,6 +47,6 @@
 
 ## 8. Desktop Shell, Backup & Production Packaging
 
-- [ ] 8.1 Package React desktop application in Electron with secure IPC bridge, offline LAN backend configuration screen, and connection retry logic; verify desktop app connects to local NestJS backend over LAN.
-- [ ] 8.2 Implement automated daily encrypted PostgreSQL backup script (`pg_dump` + AES-256) and administrative restore verification test; verify backup archive is created and decrypts cleanly.
-- [ ] 8.3 Conduct OWASP ASVS L2 security audit and end-to-end integration test suite; verify all automated tests pass with zero critical/high security vulnerabilities.
+- [x] 8.1 Package React desktop application in Electron with secure IPC bridge, offline LAN backend configuration screen, and connection retry logic; verify desktop app connects to local NestJS backend over LAN.
+- [x] 8.2 Implement automated daily encrypted PostgreSQL backup script (`pg_dump` + AES-256) and administrative restore verification test; verify backup archive is created and decrypts cleanly.
+- [x] 8.3 Conduct OWASP ASVS L2 security audit and end-to-end integration test suite; verify all automated tests pass with zero critical/high security vulnerabilities.

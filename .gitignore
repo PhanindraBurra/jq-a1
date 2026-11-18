@@ -39,3 +39,6 @@ coverage/
 
 # Extracted docs temp
 docs_extracted/
+
+# Runtime Backups
+backups/

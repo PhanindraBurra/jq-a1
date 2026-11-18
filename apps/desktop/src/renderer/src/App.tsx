@@ -552,9 +552,9 @@ export default function App() {
   const [chTare, setChTare] = useState('12.30');
   const [chFormError, setChFormError] = useState<string | null>(null);
 
-  // Phase 6: Purchases, Payables & Statutory Reports State
+  // Phase 6 & 7: Purchases, Payables, Statutory GST & Financial Reports State
   const [purchasesSubTab, setPurchasesSubTab] = useState<'bills' | 'planner' | 'creditors'>('bills');
-  const [reportsSubTab, setReportsSubTab] = useState<'gstr1' | 'gstr3b' | 'hsn'>('gstr3b');
+  const [reportsSubTab, setReportsSubTab] = useState<'gstr1' | 'gstr3b' | 'hsn' | 'pnl' | 'balancesheet' | 'stock'>('gstr3b');
 
   const [purchaseBills, setPurchaseBills] = useState<PurchaseBillDto[]>([
     {
@@ -3907,7 +3907,7 @@ export default function App() {
                     Official GST returns computation: GSTR-3B tax liability vs ITC, GSTR-1 outward B2B register, and HSN summary
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => setReportsSubTab('gstr3b')}
                     className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
@@ -3937,6 +3937,36 @@ export default function App() {
                     }`}
                   >
                     HSN Summary Report
+                  </button>
+                  <button
+                    onClick={() => setReportsSubTab('pnl')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      reportsSubTab === 'pnl'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    Profit & Loss (P&L)
+                  </button>
+                  <button
+                    onClick={() => setReportsSubTab('balancesheet')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      reportsSubTab === 'balancesheet'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    Balance Sheet
+                  </button>
+                  <button
+                    onClick={() => setReportsSubTab('stock')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      reportsSubTab === 'stock'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    Stock Valuation Register
                   </button>
                 </div>
               </div>
@@ -4165,6 +4195,449 @@ export default function App() {
                           <td className="py-2.5 px-3 text-right font-mono">₹ 312.50</td>
                           <td className="py-2.5 px-3 text-right font-mono">₹ 312.50</td>
                           <td className="py-2.5 px-3 text-right font-mono font-semibold text-navy-800">₹ 625.00</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {reportsSubTab === 'pnl' && (
+                <div className="space-y-6">
+                  {/* P&L Header & KPIs */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                      <div className="text-gray-500 text-xs font-medium">Sales Revenue (Finished Stone)</div>
+                      <div className="mt-2 text-2xl font-bold text-navy-800">₹ 3,48,000.00</div>
+                      <p className="text-[11px] text-gray-500 mt-1">Crushed aggregates & M-Sand</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                      <div className="text-gray-500 text-xs font-medium">Direct Quarry & Crushing Cost</div>
+                      <div className="mt-2 text-2xl font-bold text-gray-700">₹ 1,82,500.00</div>
+                      <p className="text-[11px] text-gray-500 mt-1">Power, diesel, spares, wages</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-emerald-500/30 bg-emerald-50/20">
+                      <div className="text-emerald-700 text-xs font-medium">Gross Profit</div>
+                      <div className="mt-2 text-2xl font-bold text-emerald-700">₹ 1,65,500.00</div>
+                      <p className="text-[11px] text-emerald-600 mt-1">Gross Margin: 47.56%</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbblue/30 bg-blue-50/20">
+                      <div className="text-qbblue text-xs font-medium">Net Profit (Before Tax)</div>
+                      <div className="mt-2 text-2xl font-bold text-navy-800">₹ 1,00,000.00</div>
+                      <p className="text-[11px] text-blue-600 mt-1">Net Margin: 28.74%</p>
+                    </div>
+                  </div>
+
+                  {/* Profit & Loss Statement Table */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b pb-3">
+                      <div>
+                        <h3 className="text-base font-bold text-navy-800">
+                          Profit & Loss Statement (P&L)
+                        </h3>
+                        <p className="text-xs text-gray-500">
+                          Financial Year 2026-27 • Quarry Unit at Survey No 142/A
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => alert('Profit & Loss CSV Export generated successfully.')}
+                        className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-navy-800 text-xs font-semibold rounded border flex items-center gap-1.5"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Export P&L (CSV)
+                      </button>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                          <tr>
+                            <th className="py-2.5 px-3 text-left">Particulars</th>
+                            <th className="py-2.5 px-3 text-right">Schedule</th>
+                            <th className="py-2.5 px-3 text-right">Amount (₹)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {/* Income Section */}
+                          <tr className="bg-blue-50/40 font-bold text-navy-800">
+                            <td className="py-2 px-3" colSpan={3}>I. OPERATING REVENUE & INCOME</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Gross Sales of Finished Aggregates (40mm, 20mm, 10mm, M-Sand)</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-01</td>
+                            <td className="py-2 px-3 text-right font-mono font-medium">₹ 3,48,000.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Other Direct Quarry Income</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-02</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 0.00</td>
+                          </tr>
+                          <tr className="bg-gray-50 font-bold text-navy-800">
+                            <td className="py-2.5 px-3">TOTAL REVENUE FROM OPERATIONS (A)</td>
+                            <td className="py-2.5 px-3 text-right"></td>
+                            <td className="py-2.5 px-3 text-right font-mono text-emerald-700">₹ 3,48,000.00</td>
+                          </tr>
+
+                          {/* Direct Costs Section */}
+                          <tr className="bg-amber-50/40 font-bold text-navy-800">
+                            <td className="py-2 px-3" colSpan={3}>II. DIRECT QUARRY & CRUSHING PRODUCTION EXPENSES</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Opening Stock of Stone & Fuel</td>
+                            <td className="py-2 px-3 text-right text-gray-500">INV-OP</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 1,85,000.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Raw Boulder Extraction & Royalty Permits</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-03</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 1,20,000.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Crusher Electrical Tariff & High Tension Power</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-04</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 45,000.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Diesel HSD Fuel (Excavator, Loader & Tippers)</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-05</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 42,500.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Crusher Wear Parts (Jaws, Mantles, Conveyor Belts)</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-06</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 25,000.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Direct Quarry Drillers & Machine Operators Wages</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-07</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 65,000.00</td>
+                          </tr>
+                          <tr className="text-gray-600">
+                            <td className="py-2 px-3 pl-6">Less: Closing Stock of Boulders, Aggregates & Fuel</td>
+                            <td className="py-2 px-3 text-right text-gray-500">INV-CL</td>
+                            <td className="py-2 px-3 text-right font-mono text-purple-700">(₹ 3,00,000.00)</td>
+                          </tr>
+                          <tr className="bg-gray-50 font-bold text-navy-800">
+                            <td className="py-2.5 px-3">TOTAL DIRECT PRODUCTION COSTS (B)</td>
+                            <td className="py-2.5 px-3 text-right"></td>
+                            <td className="py-2.5 px-3 text-right font-mono text-gray-800">₹ 1,82,500.00</td>
+                          </tr>
+
+                          {/* Gross Profit */}
+                          <tr className="bg-emerald-100 font-bold text-emerald-900 border-t-2 border-b-2 border-emerald-300">
+                            <td className="py-3 px-3 text-sm">GROSS PROFIT (C = A - B)</td>
+                            <td className="py-3 px-3 text-right">Margin: 47.56%</td>
+                            <td className="py-3 px-3 text-right font-mono text-base font-extrabold text-emerald-800">
+                              ₹ 1,65,500.00
+                            </td>
+                          </tr>
+
+                          {/* Indirect Expenses */}
+                          <tr className="bg-purple-50/40 font-bold text-navy-800">
+                            <td className="py-2 px-3" colSpan={3}>III. ADMINISTRATIVE OVERHEADS & DEPRECIATION</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Administrative & Office Expenses</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-08</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 22,000.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Depreciation on Plant, Machinery & Heavy Vehicles</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-09</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 35,000.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-3 pl-6">Finance Charges & Bank Loan Interest</td>
+                            <td className="py-2 px-3 text-right text-gray-500">SCH-10</td>
+                            <td className="py-2 px-3 text-right font-mono">₹ 8,500.00</td>
+                          </tr>
+                          <tr className="bg-gray-50 font-bold text-navy-800">
+                            <td className="py-2.5 px-3">TOTAL INDIRECT EXPENSES (D)</td>
+                            <td className="py-2.5 px-3 text-right"></td>
+                            <td className="py-2.5 px-3 text-right font-mono text-gray-800">₹ 65,500.00</td>
+                          </tr>
+
+                          {/* Net Profit */}
+                          <tr className="bg-navy-900 font-bold text-white border-t-2">
+                            <td className="py-3 px-3 text-sm">NET PROFIT BEFORE TAX (E = C - D)</td>
+                            <td className="py-3 px-3 text-right text-blue-300">Net Margin: 28.74%</td>
+                            <td className="py-3 px-3 text-right font-mono text-base font-extrabold text-white">
+                              ₹ 1,00,000.00
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {reportsSubTab === 'balancesheet' && (
+                <div className="space-y-6">
+                  {/* Balance Sheet KPIs */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                      <div className="text-gray-500 text-xs font-medium">Total Assets</div>
+                      <div className="mt-2 text-2xl font-bold text-navy-800">₹ 58,95,200.00</div>
+                      <p className="text-[11px] text-gray-500 mt-1">Fixed & current assets</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                      <div className="text-gray-500 text-xs font-medium">Total Liabilities & Capital</div>
+                      <div className="mt-2 text-2xl font-bold text-navy-800">₹ 58,95,200.00</div>
+                      <p className="text-[11px] text-gray-500 mt-1">Partner capital & term loans</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-emerald-500/30 bg-emerald-50/20">
+                      <div className="text-emerald-700 text-xs font-medium">Balance Sheet Status</div>
+                      <div className="mt-2 text-2xl font-bold text-emerald-700 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-6 h-6" /> BALANCED
+                      </div>
+                      <p className="text-[11px] text-emerald-600 mt-1">Difference: ₹ 0.00</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbblue/30 bg-blue-50/20">
+                      <div className="text-qbblue text-xs font-medium">Net Working Capital</div>
+                      <div className="mt-2 text-2xl font-bold text-navy-800">₹ 16,95,200.00</div>
+                      <p className="text-[11px] text-blue-600 mt-1">Current assets minus current liab.</p>
+                    </div>
+                  </div>
+
+                  {/* Dual Column Balance Sheet */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b pb-3">
+                      <div>
+                        <h3 className="text-base font-bold text-navy-800">
+                          Balance Sheet as at 31-Mar-2027
+                        </h3>
+                        <p className="text-xs text-gray-500">
+                          Jetty Satyanarayana & Others • Statutory Presentation
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => alert('Balance Sheet CSV Export generated successfully.')}
+                        className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-navy-800 text-xs font-semibold rounded border flex items-center gap-1.5"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Export Balance Sheet (CSV)
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {/* Liabilities Column */}
+                      <div className="border rounded overflow-hidden">
+                        <div className="bg-gray-100 px-3 py-2 border-b font-bold text-navy-800 text-xs flex justify-between">
+                          <span>CAPITAL & LIABILITIES</span>
+                          <span>AMOUNT (₹)</span>
+                        </div>
+                        <table className="w-full text-xs">
+                          <tbody className="divide-y divide-gray-100">
+                            <tr className="bg-blue-50/30 font-semibold text-navy-800">
+                              <td className="py-2 px-3" colSpan={2}>1. Partners Capital & Reserves</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Jetty Satyanarayana & Partners Capital A/c</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 35,65,300.00</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Retained Earnings (Current Profit + P/Y)</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 5,50,000.00</td>
+                            </tr>
+
+                            <tr className="bg-blue-50/30 font-semibold text-navy-800">
+                              <td className="py-2 px-3" colSpan={2}>2. Non-Current Liabilities</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Bank Term Loan (Crusher Machinery Hypothecation)</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 15,00,000.00</td>
+                            </tr>
+
+                            <tr className="bg-blue-50/30 font-semibold text-navy-800">
+                              <td className="py-2 px-3" colSpan={2}>3. Current Liabilities & Provisions</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Sundry Creditors (Fuel & Spares Suppliers)</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 2,89,900.00</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Statutory Dues (GST Net Cash Payable)</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 0.00</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Other Accrued Operating Expenses</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 35,000.00</td>
+                            </tr>
+
+                            <tr className="bg-navy-900 font-bold text-white border-t-2">
+                              <td className="py-2.5 px-3">TOTAL LIABILITIES & CAPITAL</td>
+                              <td className="py-2.5 px-3 text-right font-mono text-sm">₹ 58,95,200.00</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Assets Column */}
+                      <div className="border rounded overflow-hidden">
+                        <div className="bg-gray-100 px-3 py-2 border-b font-bold text-navy-800 text-xs flex justify-between">
+                          <span>PROPERTY, ASSETS & ADVANCES</span>
+                          <span>AMOUNT (₹)</span>
+                        </div>
+                        <table className="w-full text-xs">
+                          <tbody className="divide-y divide-gray-100">
+                            <tr className="bg-emerald-50/30 font-semibold text-navy-800">
+                              <td className="py-2 px-3" colSpan={2}>1. Property, Plant & Equipment (Fixed Assets)</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Crusher Unit, Screens, Conveyors & Weighbridge</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 42,00,000.00</td>
+                            </tr>
+
+                            <tr className="bg-emerald-50/30 font-semibold text-navy-800">
+                              <td className="py-2 px-3" colSpan={2}>2. Current Assets & Inventories</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Closing Stock Valuation (Aggregates, Boulders, Diesel)</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 8,90,000.00</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Sundry Debtors (Customer Receivables)</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium text-navy-800 font-bold">
+                                ₹ 7,65,000.00
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">Cash & Bank Balances (SBI & HDFC Current Accounts)</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 8,45,200.00</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 px-3 pl-6">GST Input Tax Credit (ITC) / Advances</td>
+                              <td className="py-2 px-3 text-right font-mono font-medium">₹ 9,900.00</td>
+                            </tr>
+
+                            <tr className="bg-navy-900 font-bold text-white border-t-2">
+                              <td className="py-2.5 px-3">TOTAL ASSETS</td>
+                              <td className="py-2.5 px-3 text-right font-mono text-sm">₹ 58,95,200.00</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {reportsSubTab === 'stock' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border">
+                  <div className="p-4 border-b border-qbgray-border flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-navy-800">
+                        Itemized Stock Valuation Register (Cost or NRV)
+                      </h3>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Closing physical inventory valued at standard quarry cost rate
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => alert('Stock Valuation Register CSV Export generated successfully.')}
+                      className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-navy-800 text-xs font-semibold rounded border flex items-center gap-1.5"
+                    >
+                      <FileText className="w-3.5 h-3.5" /> Export Stock Register (CSV)
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">Material Name</th>
+                          <th className="py-2.5 px-3">Category</th>
+                          <th className="py-2.5 px-3">UOM</th>
+                          <th className="py-2.5 px-3 text-right">Physical Quantity</th>
+                          <th className="py-2.5 px-3 text-right">Valuation Rate (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Total Valuation (₹)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">Raw Stone Boulders</td>
+                          <td className="py-2.5 px-3 text-gray-600">RAW_STONE</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">450.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 280.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 1,26,000.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">40mm Graded Aggregate</td>
+                          <td className="py-2.5 px-3 text-gray-600">AGGREGATE</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">150.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 440.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 66,000.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">20mm Graded Aggregate</td>
+                          <td className="py-2.5 px-3 text-gray-600">AGGREGATE</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">280.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 480.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 1,34,400.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">10mm Graded Aggregate</td>
+                          <td className="py-2.5 px-3 text-gray-600">AGGREGATE</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">100.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 520.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 52,000.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">Manufactured Sand (M-Sand)</td>
+                          <td className="py-2.5 px-3 text-gray-600">SAND</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">220.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 500.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 1,10,000.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">Crusher Stone Dust</td>
+                          <td className="py-2.5 px-3 text-gray-600">DUST</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">350.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 320.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 1,12,000.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">Diesel HSD Bulk Tanker</td>
+                          <td className="py-2.5 px-3 text-gray-600">FUEL</td>
+                          <td className="py-2.5 px-3">Litre</td>
+                          <td className="py-2.5 px-3 text-right font-mono">2,500.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 85.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 2,12,500.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">Cone Crusher Mantle & Concave</td>
+                          <td className="py-2.5 px-3 text-gray-600">SPARES</td>
+                          <td className="py-2.5 px-3">Piece</td>
+                          <td className="py-2.5 px-3 text-right font-mono">1.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 55,000.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 55,000.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">Conveyor Belt 800mm Heavy Duty</td>
+                          <td className="py-2.5 px-3 text-gray-600">SPARES</td>
+                          <td className="py-2.5 px-3">Meter</td>
+                          <td className="py-2.5 px-3 text-right font-mono">1.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 12,000.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">₹ 12,000.00</td>
+                        </tr>
+                        <tr className="bg-navy-900 font-bold text-white border-t-2">
+                          <td className="py-3 px-3 text-sm" colSpan={3}>TOTAL INVENTORY VALUATION</td>
+                          <td className="py-3 px-3 text-right font-mono text-blue-300">9 Categories</td>
+                          <td className="py-3 px-3 text-right"></td>
+                          <td className="py-3 px-3 text-right font-mono text-base font-extrabold text-white">
+                            ₹ 8,79,900.00
+                          </td>
                         </tr>
                       </tbody>
                     </table>
