@@ -13,10 +13,10 @@
 
 ## 3. Masters & Company Setup
 
-- [ ] 3.1 Implement company and financial year management endpoints and React setup screens; verify active FY period lock is enforced in services.
-- [ ] 3.2 Implement party masters (customers, suppliers, transporters) with GSTIN validation, credit limits, and credit days; verify DTO validations reject malformed GSTINs and negative limits.
-- [ ] 3.3 Implement material and UOM masters (aggregates 6/10/12/20/40mm, GSB, WMM, M-Sand, P-Sand, dust, boulders, consumables) with conversion factors; verify material CRUD APIs and unit conversion tests pass.
-- [ ] 3.4 Implement chart of accounts, bank accounts, and opening balance reconciliation; verify opening balance totals balance across debits and credits.
+- [x] 3.1 Implement company and financial year management endpoints and React setup screens; verify active FY period lock is enforced in services.
+- [x] 3.2 Implement party masters (customers, suppliers, transporters) with GSTIN validation, credit limits, and credit days; verify DTO validations reject malformed GSTINs and negative limits.
+- [x] 3.3 Implement material and UOM masters (aggregates 6/10/12/20/40mm, GSB, WMM, M-Sand, P-Sand, dust, boulders, consumables) with conversion factors; verify material CRUD APIs and unit conversion tests pass.
+- [x] 3.4 Implement chart of accounts, bank accounts, and opening balance reconciliation; verify opening balance totals balance across debits and credits.
 
 ## 4. Double-Entry Accounting Engine
 

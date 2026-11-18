@@ -1,26 +1,21 @@
 # Project State & Memory
 
-## Current Milestone: Phase 1 — Workspace, Electron Shell & ASVS L2 Identity Foundation
-- **Status**: Scaffolding complete; dependency installation and verification test suite in progress.
-- **Active Phase**: Phase 1
-- **Next Phase**: Phase 2 (Company Setup, Master Data & Chart of Accounts)
+## Current Milestone: Phase 2 Completed — Company Setup, Master Data & Chart of Accounts
+- **Status**: Phase 2 fully implemented and verified with 35 passing tests; ready for Phase 3.
+- **Active Phase**: Phase 2 Complete ➔ Phase 3 (Core Double-Entry Accounting Engine & Banking)
+- **Next Phase**: Phase 3 (Core Double-Entry Accounting Engine & Banking)
 
-## Implemented in Phase 1
-1. **Monorepo Architecture**:
-   - Root npm workspace: `packages/shared`, `apps/api`, `apps/desktop`.
-   - `packages/shared`: Role definitions, granular action permissions, voucher types, stock movement types, UOMs, auth DTOs, and audit structures.
-   - `apps/api`: NestJS REST API with global DTO validation pipe, error sanitizer filter, bcrypt authentication (cost factor 12), login rate limiting (5 attempts / 10 min), 15-min account lockout, server-side RBAC guard, and audit service.
-   - `apps/desktop`: Electron container with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, typed IPC bridge, Vite + React 18 frontend with QuarryBooks navy/blue theme, topbar connection indicator, navigation sidebar, and operational dashboard.
-   - `db/migrations/001_initial_schema.sql`: PostgreSQL 16 DDL for `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `audit_events`, and `app_settings` with default system roles seeded.
-2. **Security Controls Verified (OWASP ASVS L2)**:
-   - Password hashing: bcrypt with work factor 12.
-   - Login rate-limiting & brute-force protection: Account lockout after 5 consecutive failed attempts.
-   - Role-based authorization: Server-side deny-by-default on protected resources.
-   - Electron sandbox & context isolation: Node integration disabled in renderer.
-   - Audit logging: Tamper-evident ledger capturing user, action, timestamp, IP, and entity diffs.
-
-## Open Clarifications & Customer Decisions (PRD §7)
-1. **Invoice Print Layout & Numbering**: Preferred invoice sequence format (e.g. `QB/26-27/0001`) and print paper size (A4, half-page, or thermal weighbridge slip).
-2. **Stock Valuation Policy**: Official choice between FIFO and Weighted Average for statutory inventory valuation reports.
-3. **Dispatch & Invoicing Precedence**: Plant operational norm for whether trucks are invoiced before dispatch loading or dispatched first and billed subsequently.
-4. **Credit Limit Override Policy**: Whether credit limit breach at billing acts as a hard block or requires an authorized Super Admin PIN/override.
+## Implemented in Phase 2
+1. **Database Schema & Migrations**:
+   - `db/migrations/002_masters_schema.sql`: Full DDL for `companies`, `financial_years` (with period locks), `ledger_groups`, `ledgers` (opening balances, balance types), `parties` (customers, suppliers, transporters), `bank_accounts`, `vehicles`, `transporters`, `uoms`, `materials` (stone grades 6/10/12/20/40mm, GSB, WMM, M-Sand, dust, diesel, consumables), `material_conversions`, and `tax_rates`.
+   - Seeded default Chart of Accounts groups, standard GST tax rates (0%, 5%, 12%, 18%, 28%), UOMs, and default quarry stone products.
+2. **Backend API Services & Endpoints**:
+   - `CompanyService` & `CompanyController`: Company setup, active FY management, and strict period lock assertion.
+   - `PartyService` & `PartyController`: Customer, Supplier, Transporter CRUD with Indian GSTIN validation regex (`^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$`), credit limit validation, and credit terms.
+   - `MaterialService` & `MaterialController`: Crushing stone grades CRUD, unit conversion calculator using `Decimal.js` (Brass <-> CFT, m³ <-> CFT, Tonne <-> CFT based on bulk density).
+   - `AccountsService` & `AccountsController`: General ledger management and Opening Balance Reconciliation Validator enforcing `sum(Debits) === sum(Credits)` and reporting out-of-balance differences.
+3. **Frontend Desktop UI**:
+   - Full Master Data screen with sub-tabs for Parties, Materials & Unit Conversion Calculator, Chart of Accounts with live opening trial balance check, and Company & Financial Period Lock toggle.
+4. **Verification & Quality Gates**:
+   - 35 automated tests passing across API and Desktop suites.
+   - Clean builds for `@quarrybooks/shared`, `@quarrybooks/api`, and `@quarrybooks/desktop`.

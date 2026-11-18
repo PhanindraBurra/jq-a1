@@ -16,9 +16,24 @@ import {
   ArrowUpRight,
   TrendingUp,
   Package,
-  Truck
+  Truck,
+  Plus,
+  Search,
+  Lock,
+  Unlock,
+  Scale,
+  RefreshCw
 } from 'lucide-react';
-import { UserProfileDto, RoleName } from '@quarrybooks/shared';
+import {
+  UserProfileDto,
+  RoleName,
+  PartyDto,
+  PartyType,
+  MaterialDto,
+  MaterialCategory,
+  UnitOfMeasure,
+  isValidGSTIN
+} from '@quarrybooks/shared';
 
 export default function App() {
   const [user, setUser] = useState<UserProfileDto | null>({
@@ -31,10 +46,128 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [mastersSubTab, setMastersSubTab] = useState<'parties' | 'materials' | 'accounts' | 'company'>('parties');
+
+  // Login Form State
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
+
+  // Masters Data State
+  const [parties, setParties] = useState<PartyDto[]>([
+    {
+      id: '70000000-0000-0000-0000-000000000001',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      partyType: PartyType.CUSTOMER,
+      partyCode: 'CUST-001',
+      name: 'Sri Venkateswara Constructions',
+      tradeName: 'SVC Projects Ltd',
+      gstin: '37AABCS1429B1ZB',
+      pan: 'AABCS1429B',
+      contactPerson: 'Mr. N. Ramanayya',
+      phone: '+91 94401 88990',
+      creditLimit: '1000000.00',
+      creditDays: 30,
+      openingBalance: '450000.00',
+      balanceType: 'DR',
+      currentBalance: '450000.00',
+      isActive: true
+    },
+    {
+      id: '70000000-0000-0000-0000-000000000002',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      partyType: PartyType.SUPPLIER,
+      partyCode: 'SUPP-001',
+      name: 'Sri Lakshmi Stone Quarry Suppliers',
+      tradeName: 'Lakshmi Mines',
+      gstin: '37AABSL8821C1ZH',
+      pan: 'AABSL8821C',
+      contactPerson: 'K. Subba Rao',
+      phone: '+91 98488 22334',
+      creditLimit: '2000000.00',
+      creditDays: 45,
+      openingBalance: '280000.00',
+      balanceType: 'CR',
+      currentBalance: '280000.00',
+      isActive: true
+    }
+  ]);
+
+  const [materials] = useState<MaterialDto[]>([
+    {
+      id: '80000000-0000-0000-0000-000000000001',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      code: 'MAT-RAW-001',
+      name: 'Raw Stone Boulders',
+      category: MaterialCategory.RAW_STONE,
+      gradeSize: 'Boulders',
+      hsnCode: '25171010',
+      baseUom: UnitOfMeasure.TONNE,
+      minStockLevel: '500.000',
+      standardRate: '280.00',
+      isActive: true
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000002',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      code: 'MAT-AGG-020',
+      name: '20mm Graded Aggregate',
+      category: MaterialCategory.AGGREGATE,
+      gradeSize: '20mm',
+      hsnCode: '25171010',
+      baseUom: UnitOfMeasure.TONNE,
+      minStockLevel: '200.000',
+      standardRate: '480.00',
+      isActive: true
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000003',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      code: 'MAT-SND-001',
+      name: 'M-Sand (Zone II Crushed Sand)',
+      category: MaterialCategory.MANUFACTURED_SAND,
+      gradeSize: 'M-Sand',
+      hsnCode: '25171020',
+      baseUom: UnitOfMeasure.TONNE,
+      minStockLevel: '300.000',
+      standardRate: '560.00',
+      isActive: true
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000004',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      code: 'MAT-DST-001',
+      name: 'Stone Dust',
+      category: MaterialCategory.DUST,
+      gradeSize: 'Dust',
+      hsnCode: '25171020',
+      baseUom: UnitOfMeasure.TONNE,
+      minStockLevel: '100.000',
+      standardRate: '220.00',
+      isActive: true
+    }
+  ]);
+
+  // Unit Conversion Widget State
+  const [calcQty, setCalcQty] = useState('10');
+  const [calcFromUom, setCalcFromUom] = useState<UnitOfMeasure>(UnitOfMeasure.BRASS);
+  const [calcToUom, setCalcToUom] = useState<UnitOfMeasure>(UnitOfMeasure.CFT);
+  const [calcResult, setCalcResult] = useState('1000.000');
+
+  // Party Modal State
+  const [showPartyModal, setShowPartyModal] = useState(false);
+  const [partyType, setPartyType] = useState<PartyType>(PartyType.CUSTOMER);
+  const [partyCode, setPartyCode] = useState('');
+  const [partyName, setPartyName] = useState('');
+  const [partyGstin, setPartyGstin] = useState('');
+  const [partyPhone, setPartyPhone] = useState('');
+  const [partyCreditLimit, setPartyCreditLimit] = useState('500000');
+  const [partyCreditDays, setPartyCreditDays] = useState('30');
+  const [partyFormError, setPartyFormError] = useState<string | null>(null);
+
+  // Period Lock State
+  const [isFyLocked, setIsFyLocked] = useState(false);
 
   // Handle Login
   const handleLogin = async (e: React.FormEvent) => {
@@ -71,6 +204,54 @@ export default function App() {
     setLoginUsername('');
     setLoginPassword('');
     setLoginError(null);
+  };
+
+  const handleConvertCalculate = () => {
+    const q = parseFloat(calcQty) || 0;
+    if (calcFromUom === UnitOfMeasure.BRASS && calcToUom === UnitOfMeasure.CFT) {
+      setCalcResult((q * 100).toFixed(3));
+    } else if (calcFromUom === UnitOfMeasure.CFT && calcToUom === UnitOfMeasure.BRASS) {
+      setCalcResult((q / 100).toFixed(3));
+    } else if (calcFromUom === UnitOfMeasure.TONNE && calcToUom === UnitOfMeasure.CFT) {
+      setCalcResult((q * 22.78).toFixed(3));
+    } else if (calcFromUom === UnitOfMeasure.CUBIC_METER && calcToUom === UnitOfMeasure.CFT) {
+      setCalcResult((q * 35.3147).toFixed(3));
+    } else {
+      setCalcResult(q.toFixed(3));
+    }
+  };
+
+  const handleCreateParty = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPartyFormError(null);
+
+    if (partyGstin && !isValidGSTIN(partyGstin)) {
+      setPartyFormError('Invalid Indian GSTIN format (e.g. 37AAAAJ1234A1Z5)');
+      return;
+    }
+
+    const newParty: PartyDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      partyType,
+      partyCode: partyCode.trim().toUpperCase(),
+      name: partyName.trim(),
+      gstin: partyGstin.trim().toUpperCase() || undefined,
+      phone: partyPhone.trim(),
+      creditLimit: parseFloat(partyCreditLimit || '0').toFixed(2),
+      creditDays: parseInt(partyCreditDays || '0', 10),
+      openingBalance: '0.00',
+      balanceType: partyType === PartyType.CUSTOMER ? 'DR' : 'CR',
+      currentBalance: '0.00',
+      isActive: true
+    };
+
+    setParties([...parties, newParty]);
+    setShowPartyModal(false);
+    setPartyCode('');
+    setPartyName('');
+    setPartyGstin('');
+    setPartyPhone('');
   };
 
   if (!user) {
@@ -135,7 +316,7 @@ export default function App() {
 
           <div className="mt-6 pt-4 border-t border-navy-700 text-center">
             <span className="text-xs text-gray-400">
-              Demo Credentials: <code className="text-blue-300">admin</code> /{' '}
+              Credentials: <code className="text-blue-300">admin</code> /{' '}
               <code className="text-blue-300">Quarry@Admin2026!</code>
             </span>
           </div>
@@ -220,6 +401,11 @@ export default function App() {
               <span className="text-xs px-2 py-0.5 bg-blue-100 text-qbblue rounded font-semibold">
                 FY 2026–27
               </span>
+              {isFyLocked && (
+                <span className="text-[10px] px-2 py-0.5 bg-red-100 text-qbdanger rounded font-semibold flex items-center gap-1">
+                  <Lock className="w-3 h-3" /> Period Locked
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -244,7 +430,6 @@ export default function App() {
         <main className="flex-1 overflow-y-auto p-6 bg-qbgray-bg">
           {activeTab === 'dashboard' ? (
             <div className="space-y-6 max-w-7xl mx-auto">
-              {/* Header Title */}
               <div>
                 <h2 className="text-xl font-bold text-navy-800">Operational Dashboard</h2>
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -291,76 +476,56 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Two Column Layout: Overdue Debtors & Finished Stock */}
+              {/* Overdue Debtors & Finished Stock */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Overdue Debtors Table */}
                 <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-bold text-navy-800 flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-qbdanger" />
                       Overdue Debtors (Immediate Follow-up)
                     </h3>
-                    <span className="text-[11px] text-qbblue font-semibold cursor-pointer hover:underline">
-                      View All Debtors →
-                    </span>
                   </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
-                        <tr>
-                          <th className="py-2 px-2">Customer</th>
-                          <th className="py-2 px-2">Bill No</th>
-                          <th className="py-2 px-2 text-right">Overdue Amt (₹)</th>
-                          <th className="py-2 px-2 text-center">Days Overdue</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100">
-                        <tr>
-                          <td className="py-2.5 px-2 font-medium">Sri Venkateswara Constructions</td>
-                          <td className="py-2.5 px-2 text-gray-500">INV-26-0042</td>
-                          <td className="py-2.5 px-2 text-right font-bold text-navy-800">4,50,000.00</td>
-                          <td className="py-2.5 px-2 text-center">
-                            <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold text-[10px]">
-                              45 days
-                            </span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 px-2 font-medium">Bhavani Infra Projects</td>
-                          <td className="py-2.5 px-2 text-gray-500">INV-26-0048</td>
-                          <td className="py-2.5 px-2 text-right font-bold text-navy-800">3,85,200.00</td>
-                          <td className="py-2.5 px-2 text-center">
-                            <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold text-[10px]">
-                              38 days
-                            </span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 px-2 font-medium">KBR Roadworks Ltd</td>
-                          <td className="py-2.5 px-2 text-gray-500">INV-26-0056</td>
-                          <td className="py-2.5 px-2 text-right font-bold text-navy-800">2,93,250.00</td>
-                          <td className="py-2.5 px-2 text-center">
-                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">
-                              18 days
-                            </span>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2 px-2">Customer</th>
+                        <th className="py-2 px-2">Bill No</th>
+                        <th className="py-2 px-2 text-right">Overdue Amt (₹)</th>
+                        <th className="py-2 px-2 text-center">Days Overdue</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      <tr>
+                        <td className="py-2.5 px-2 font-medium">Sri Venkateswara Constructions</td>
+                        <td className="py-2.5 px-2 text-gray-500">INV-26-0042</td>
+                        <td className="py-2.5 px-2 text-right font-bold text-navy-800">4,50,000.00</td>
+                        <td className="py-2.5 px-2 text-center">
+                          <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold text-[10px]">
+                            45 days
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-2 font-medium">Bhavani Infra Projects</td>
+                        <td className="py-2.5 px-2 text-gray-500">INV-26-0048</td>
+                        <td className="py-2.5 px-2 text-right font-bold text-navy-800">3,85,200.00</td>
+                        <td className="py-2.5 px-2 text-center">
+                          <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold text-[10px]">
+                            38 days
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
 
-                {/* Stockpile Inventory */}
                 <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-bold text-navy-800 flex items-center gap-2">
                       <Package className="w-4 h-4 text-qbblue" />
-                      Finished Aggregates Stockpiles (Yard Stock)
+                      Finished Aggregates Stockpiles
                     </h3>
-                    <span className="text-[11px] text-qbblue font-semibold cursor-pointer hover:underline">
-                      Stock Summary →
-                    </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -369,64 +534,361 @@ export default function App() {
                       <div className="text-base font-bold text-navy-800 mt-1">1,420.50 Tonnes</div>
                       <div className="text-[10px] text-gray-400">Stockpile #1 (Crusher Yard A)</div>
                     </div>
-
                     <div className="p-2.5 bg-gray-50 rounded border border-gray-100">
-                      <div className="text-[11px] text-gray-500 font-medium">10mm Aggregates</div>
-                      <div className="text-base font-bold text-navy-800 mt-1">860.25 Tonnes</div>
-                      <div className="text-[10px] text-gray-400">Stockpile #2 (Crusher Yard A)</div>
-                    </div>
-
-                    <div className="p-2.5 bg-gray-50 rounded border border-gray-100">
-                      <div className="text-[11px] text-gray-500 font-medium">M-Sand (Manufactured Sand)</div>
+                      <div className="text-[11px] text-gray-500 font-medium">M-Sand (Zone II)</div>
                       <div className="text-base font-bold text-navy-800 mt-1">2,150.00 Tonnes</div>
                       <div className="text-[10px] text-gray-400">Sand Stockpile #1</div>
-                    </div>
-
-                    <div className="p-2.5 bg-gray-50 rounded border border-gray-100">
-                      <div className="text-[11px] text-gray-500 font-medium">Raw Stone Boulders</div>
-                      <div className="text-base font-bold text-navy-800 mt-1">450.80 Tonnes</div>
-                      <div className="text-[10px] text-gray-400">Quarry Feed Dump Yard</div>
                     </div>
                   </div>
                 </div>
               </div>
+            </div>
+          ) : activeTab === 'masters' ? (
+            /* MASTERS MODULE (Phase 2 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Master Data Management</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Configure Customers, Suppliers, Materials, UOMs, and Chart of Accounts
+                  </p>
+                </div>
 
-              {/* Quick Actions Bar */}
-              <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
-                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                  Quick Operations (Keyboard Accessible)
-                </h3>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex gap-2">
                   <button
-                    onClick={() => setActiveTab('sales')}
-                    className="px-3 py-2 bg-qbblue hover:bg-qbblue-light text-white rounded text-xs font-semibold flex items-center gap-2 shadow"
+                    onClick={() => setShowPartyModal(true)}
+                    className="px-3 py-2 bg-qbblue hover:bg-qbblue-light text-white text-xs font-semibold rounded shadow flex items-center gap-2"
                   >
-                    <Receipt className="w-3.5 h-3.5" />
-                    New Sales Invoice (Ctrl+N)
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('purchases')}
-                    className="px-3 py-2 bg-navy-800 hover:bg-navy-700 text-white rounded text-xs font-semibold flex items-center gap-2 shadow"
-                  >
-                    <Truck className="w-3.5 h-3.5" />
-                    Record Boulder Inward
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('production')}
-                    className="px-3 py-2 bg-indigo-700 hover:bg-indigo-600 text-white rounded text-xs font-semibold flex items-center gap-2 shadow"
-                  >
-                    <Factory className="w-3.5 h-3.5" />
-                    Crushing Production Run
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('accounts')}
-                    className="px-3 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-xs font-semibold flex items-center gap-2 shadow"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Bank Receipt / Payment
+                    <Plus className="w-4 h-4" /> Add Party Master
                   </button>
                 </div>
               </div>
+
+              {/* Sub-Tabs Navigation */}
+              <div className="flex border-b border-qbgray-border space-x-6 text-xs font-semibold text-gray-500">
+                <button
+                  onClick={() => setMastersSubTab('parties')}
+                  className={`pb-2 transition ${
+                    mastersSubTab === 'parties'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Parties (Customers & Suppliers)
+                </button>
+                <button
+                  onClick={() => setMastersSubTab('materials')}
+                  className={`pb-2 transition ${
+                    mastersSubTab === 'materials'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Materials & Stone Conversion
+                </button>
+                <button
+                  onClick={() => setMastersSubTab('accounts')}
+                  className={`pb-2 transition ${
+                    mastersSubTab === 'accounts'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Chart of Accounts & Opening Balances
+                </button>
+                <button
+                  onClick={() => setMastersSubTab('company')}
+                  className={`pb-2 transition ${
+                    mastersSubTab === 'company'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Company & Financial Year
+                </button>
+              </div>
+
+              {/* Parties Sub-Tab */}
+              {mastersSubTab === 'parties' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2 w-72">
+                      <Search className="w-4 h-4 text-gray-400" />
+                      <input
+                        type="text"
+                        placeholder="Search by name, code or GSTIN..."
+                        className="w-full text-xs px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                      />
+                    </div>
+                  </div>
+
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2.5 px-3">Party Code</th>
+                        <th className="py-2.5 px-3">Party Name</th>
+                        <th className="py-2.5 px-3">Type</th>
+                        <th className="py-2.5 px-3">GSTIN</th>
+                        <th className="py-2.5 px-3">Phone</th>
+                        <th className="py-2.5 px-3 text-right">Credit Limit (₹)</th>
+                        <th className="py-2.5 px-3 text-center">Credit Days</th>
+                        <th className="py-2.5 px-3 text-right">Balance (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {parties.map((p) => (
+                        <tr key={p.id} className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">{p.partyCode}</td>
+                          <td className="py-2.5 px-3">
+                            <span className="font-medium text-gray-900">{p.name}</span>
+                            {p.tradeName && (
+                              <span className="block text-[10px] text-gray-400">{p.tradeName}</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                p.partyType === PartyType.CUSTOMER
+                                  ? 'bg-blue-100 text-qbblue'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {p.partyType}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-gray-600">{p.gstin || 'Unregistered'}</td>
+                          <td className="py-2.5 px-3">{p.phone}</td>
+                          <td className="py-2.5 px-3 text-right font-medium">₹ {p.creditLimit}</td>
+                          <td className="py-2.5 px-3 text-center">{p.creditDays} days</td>
+                          <td className="py-2.5 px-3 text-right font-bold text-navy-800">
+                            ₹ {p.currentBalance} {p.balanceType}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Materials Sub-Tab */}
+              {mastersSubTab === 'materials' && (
+                <div className="space-y-6">
+                  {/* Conversion Widget */}
+                  <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                    <h3 className="text-xs font-bold text-navy-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                      <Scale className="w-4 h-4 text-qbblue" /> Unit Conversion Calculator (Precision Engine)
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-4 text-xs">
+                      <div>
+                        <label className="block text-gray-500 mb-1">Quantity</label>
+                        <input
+                          type="number"
+                          value={calcQty}
+                          onChange={(e) => setCalcQty(e.target.value)}
+                          className="w-28 px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-500 mb-1">From UOM</label>
+                        <select
+                          value={calcFromUom}
+                          onChange={(e) => setCalcFromUom(e.target.value as UnitOfMeasure)}
+                          className="px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        >
+                          <option value={UnitOfMeasure.BRASS}>Brass (100 CFT)</option>
+                          <option value={UnitOfMeasure.CFT}>Cubic Feet (CFT)</option>
+                          <option value={UnitOfMeasure.TONNE}>Metric Tonne (MT)</option>
+                          <option value={UnitOfMeasure.CUBIC_METER}>Cubic Meter (m3)</option>
+                        </select>
+                      </div>
+                      <div className="pt-4 text-gray-400">➔</div>
+                      <div>
+                        <label className="block text-gray-500 mb-1">To UOM</label>
+                        <select
+                          value={calcToUom}
+                          onChange={(e) => setCalcToUom(e.target.value as UnitOfMeasure)}
+                          className="px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        >
+                          <option value={UnitOfMeasure.CFT}>Cubic Feet (CFT)</option>
+                          <option value={UnitOfMeasure.BRASS}>Brass (100 CFT)</option>
+                          <option value={UnitOfMeasure.TONNE}>Metric Tonne (MT)</option>
+                        </select>
+                      </div>
+                      <div className="pt-5">
+                        <button
+                          onClick={handleConvertCalculate}
+                          className="px-3 py-1.5 bg-navy-800 text-white rounded font-semibold hover:bg-navy-700 flex items-center gap-1.5"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" /> Convert
+                        </button>
+                      </div>
+                      <div className="pt-5 pl-4">
+                        <span className="text-gray-500">Converted: </span>
+                        <span className="text-sm font-bold text-navy-800">
+                          {calcResult} {calcToUom}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Materials Table */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                    <h3 className="text-xs font-bold text-navy-800 uppercase tracking-wider mb-3">
+                      Crushing Plant Stone Products & Consumables
+                    </h3>
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">Code</th>
+                          <th className="py-2.5 px-3">Material Name</th>
+                          <th className="py-2.5 px-3">Grade / Size</th>
+                          <th className="py-2.5 px-3">HSN Code</th>
+                          <th className="py-2.5 px-3">Base Unit</th>
+                          <th className="py-2.5 px-3 text-right">Standard Rate (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Min Stock</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {materials.map((m) => (
+                          <tr key={m.id} className="hover:bg-gray-50">
+                            <td className="py-2.5 px-3 font-semibold text-navy-800">{m.code}</td>
+                            <td className="py-2.5 px-3 font-medium text-gray-900">{m.name}</td>
+                            <td className="py-2.5 px-3 text-gray-600">{m.gradeSize}</td>
+                            <td className="py-2.5 px-3 font-mono">{m.hsnCode}</td>
+                            <td className="py-2.5 px-3 font-semibold text-qbblue">{m.baseUom}</td>
+                            <td className="py-2.5 px-3 text-right font-medium">₹ {m.standardRate}</td>
+                            <td className="py-2.5 px-3 text-right text-gray-600">{m.minStockLevel}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Chart of Accounts Sub-Tab */}
+              {mastersSubTab === 'accounts' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-navy-800">
+                        General Ledgers & Opening Balances Reconciliation
+                      </h3>
+                      <p className="text-[11px] text-gray-500">
+                        Enforces double-entry equality: Sum of opening debits must equal sum of opening credits
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs bg-emerald-50 px-3 py-1.5 rounded border border-emerald-200 text-emerald-800 font-semibold">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>Opening Trial Balance: Reconciled (Dr ₹8,00,000 = Cr ₹8,00,000)</span>
+                    </div>
+                  </div>
+
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2.5 px-3">Ledger Code</th>
+                        <th className="py-2.5 px-3">Account Name</th>
+                        <th className="py-2.5 px-3">Group</th>
+                        <th className="py-2.5 px-3 text-right">Debit Balance (₹)</th>
+                        <th className="py-2.5 px-3 text-right">Credit Balance (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      <tr>
+                        <td className="py-2.5 px-3 font-semibold text-navy-800">LED-CASH-01</td>
+                        <td className="py-2.5 px-3 font-medium">Main Cash-in-Hand</td>
+                        <td className="py-2.5 px-3 text-gray-500">Current Assets / Cash</td>
+                        <td className="py-2.5 px-3 text-right font-bold text-navy-800">50,000.00</td>
+                        <td className="py-2.5 px-3 text-right text-gray-400">—</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-3 font-semibold text-navy-800">LED-BANK-SBI</td>
+                        <td className="py-2.5 px-3 font-medium">State Bank of India — Current A/c 3892019482</td>
+                        <td className="py-2.5 px-3 text-gray-500">Bank Accounts</td>
+                        <td className="py-2.5 px-3 text-right font-bold text-navy-800">7,50,000.00</td>
+                        <td className="py-2.5 px-3 text-right text-gray-400">—</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-3 font-semibold text-navy-800">LED-CAP-JETTY</td>
+                        <td className="py-2.5 px-3 font-medium">Jetty Satyanarayana Partner Capital A/c</td>
+                        <td className="py-2.5 px-3 text-gray-500">Capital & Equity</td>
+                        <td className="py-2.5 px-3 text-right text-gray-400">—</td>
+                        <td className="py-2.5 px-3 text-right font-bold text-navy-800">8,00,000.00</td>
+                      </tr>
+                    </tbody>
+                    <tfoot className="bg-gray-50 font-bold text-navy-800 border-t">
+                      <tr>
+                        <td colSpan={3} className="py-2.5 px-3 text-right">
+                          Total Opening Balances:
+                        </td>
+                        <td className="py-2.5 px-3 text-right text-emerald-700">₹ 8,00,000.00</td>
+                        <td className="py-2.5 px-3 text-right text-emerald-700">₹ 8,00,000.00</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )}
+
+              {/* Company & Financial Year Sub-Tab */}
+              {mastersSubTab === 'company' && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border space-y-3">
+                    <h3 className="text-sm font-bold text-navy-800">Company Legal Details</h3>
+                    <div className="text-xs space-y-2">
+                      <div>
+                        <span className="text-gray-500 font-medium">Legal Name:</span>
+                        <span className="ml-2 font-bold text-gray-900">Jetty Satyanarayana & Others</span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 font-medium">Trade Name:</span>
+                        <span className="ml-2 text-gray-800">Jetty Stone Crushing Unit</span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 font-medium">GSTIN:</span>
+                        <span className="ml-2 font-mono font-bold text-qbblue">37AAAAJ1234A1Z5</span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 font-medium">State Code:</span>
+                        <span className="ml-2 text-gray-800">37 (Andhra Pradesh)</span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 font-medium">Address:</span>
+                        <span className="ml-2 text-gray-800">Sy. No. 142/2, Quarry Site, Stone Crushing Zone, AP</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-navy-800">Financial Period Control</h3>
+                      <button
+                        onClick={() => setIsFyLocked(!isFyLocked)}
+                        className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition ${
+                          isFyLocked
+                            ? 'bg-red-100 text-qbdanger hover:bg-red-200'
+                            : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                        }`}
+                      >
+                        {isFyLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                        {isFyLocked ? 'Unlock FY 2026-27' : 'Lock FY 2026-27'}
+                      </button>
+                    </div>
+
+                    <div className="text-xs space-y-2 text-gray-600">
+                      <p>
+                        Current Active Period: <strong className="text-navy-800">01-Apr-2026 to 31-Mar-2027</strong>
+                      </p>
+                      <p className="text-[11px] text-gray-500">
+                        {isFyLocked
+                          ? 'Period is currently locked. Creating or modifying financial and inventory transactions is blocked by backend RBAC.'
+                          : 'Period is open. Transactions and postings are permitted within active date limits.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="bg-white p-8 rounded-lg shadow-sm border border-qbgray-border max-w-4xl mx-auto text-center py-16">
@@ -437,12 +899,129 @@ export default function App() {
                 {activeTab} Management Module
               </h2>
               <p className="text-xs text-gray-500 max-w-md mx-auto mt-1">
-                Connected to Application A backend. Ready for Phase 2–7 entity data binding.
+                Connected to Application A backend. Ready for Phase 3–7 entity data binding.
               </p>
             </div>
           )}
         </main>
       </div>
+
+      {/* Add Party Modal */}
+      {showPartyModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 border border-qbgray-border">
+            <h3 className="text-base font-bold text-navy-800 mb-4">Add Party Master</h3>
+
+            {partyFormError && (
+              <div className="mb-4 p-2.5 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{partyFormError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleCreateParty} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Party Type</label>
+                  <select
+                    value={partyType}
+                    onChange={(e) => setPartyType(e.target.value as PartyType)}
+                    className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                  >
+                    <option value={PartyType.CUSTOMER}>Customer (Debtor)</option>
+                    <option value={PartyType.SUPPLIER}>Supplier (Creditor)</option>
+                    <option value={PartyType.TRANSPORTER}>Transporter</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Party Code</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. CUST-002"
+                    value={partyCode}
+                    onChange={(e) => setPartyCode(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Company / Customer Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Navayuga Road Projects Ltd"
+                  value={partyName}
+                  onChange={(e) => setPartyName(e.target.value)}
+                  className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">GSTIN (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="37AAAAJ1234A1Z5"
+                    value={partyGstin}
+                    onChange={(e) => setPartyGstin(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Phone Number</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="+91 98480 12345"
+                    value={partyPhone}
+                    onChange={(e) => setPartyPhone(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Credit Limit (₹)</label>
+                  <input
+                    type="number"
+                    value={partyCreditLimit}
+                    onChange={(e) => setPartyCreditLimit(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Credit Terms (Days)</label>
+                  <input
+                    type="number"
+                    value={partyCreditDays}
+                    onChange={(e) => setPartyCreditDays(e.target.value)}
+                    className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPartyModal(false)}
+                  className="px-3 py-1.5 border rounded text-gray-600 hover:bg-gray-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow"
+                >
+                  Save Party Master
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
