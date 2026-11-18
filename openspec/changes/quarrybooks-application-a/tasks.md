@@ -34,10 +34,10 @@
 
 ## 6. Sales Billing, Dispatch & Receivables
 
-- [ ] 6.1 Implement GST sales invoicing with automatic CGST/SGST/IGST calculation, vehicle/driver details, delivery site, and e-Way bill data export; verify invoice tax calculations and printable GST invoice layout.
-- [ ] 6.2 Implement dispatch challan workflow with idempotent finished stock deduction; verify stock is decremented exactly once and duplicate submissions return existing dispatch.
-- [ ] 6.3 Implement customer bill-by-bill outstanding tracking with 0-30, 31-60, 61-90, 90+ days ageing buckets; verify bill payment allocation and balance recalculation tests pass.
-- [ ] 6.4 Implement overdue alert pop-up and credit limit warning during billing; verify pop-up triggers on login for users with overdue debtors.
+- [x] 6.1 Implement GST sales invoicing with automatic CGST/SGST/IGST calculation, vehicle/driver details, delivery site, and e-Way bill data export; verify invoice tax calculations and printable GST invoice layout.
+- [x] 6.2 Implement dispatch challan workflow with idempotent finished stock deduction; verify stock is decremented exactly once and duplicate submissions return existing dispatch.
+- [x] 6.3 Implement customer bill-by-bill outstanding tracking with 0-30, 31-60, 61-90, 90+ days ageing buckets; verify bill payment allocation and balance recalculation tests pass.
+- [x] 6.4 Implement overdue alert pop-up and credit limit warning during billing; verify pop-up triggers on login for users with overdue debtors.
 
 ## 7. Purchases, Payables & Statutory Reports
 

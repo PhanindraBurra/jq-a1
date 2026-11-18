@@ -7,3 +7,4 @@ export * from './audit';
 export * from './company';
 export * from './party';
 export * from './material';
+export * from './sales';

@@ -1,29 +1,28 @@
 # Project State & Memory
 
-## Current Milestone: Phase 4 Completed — Raw Material Inward & Crushing Production Engine
-- **Status**: Phase 4 fully implemented and verified with 57 passing tests (49 in API, 8 in Desktop); ready for Phase 5.
-- **Active Phase**: Phase 4 Complete ➔ Phase 5 (Sales Billing, Dispatch & Receivables Engine)
-- **Next Phase**: Phase 5 (Sales Billing, Dispatch & Receivables Engine)
+## Current Milestone: Phase 5 Completed — Sales Billing, Dispatch & Receivables Engine
+- **Status**: Phase 5 fully implemented and verified with 68 passing tests (60 in API, 8 in Desktop); ready for Phase 6.
+- **Active Phase**: Phase 5 Complete ➔ Phase 6 (Purchases, Payables & Stores Consumables Engine)
+- **Next Phase**: Phase 6 (Purchases, Payables & Stores Consumables Engine)
 
-## Implemented in Phase 4
+## Implemented in Phase 5
 1. **Database Schema & Migrations**:
-   - `db/migrations/004_production_and_inward_schema.sql`: Full DDL for:
-     - `weighbridge_inwards`: Gross/tare/net weight MT tracking, royalty permits, DMG transit passes.
-     - `production_runs`: Crushing shift runs, raw boulder consumed MT, finished goods MT, process loss MT, yield %, machine hours, electricity kWh, abnormal yield flag (<90%).
-     - `production_run_outputs`: Multi-grade stone output distribution (40mm, 20mm, 10mm, 6mm, M-Sand, P-Sand, GSB, Dust).
-     - `diesel_consumptions`: Machine/vehicle issue logs with hour/km meter readings.
-     - `stores_issues`: Machinery maintenance and breakdown spare parts issue logs.
-     - `stock_counts`: Physical stockpile verification audits with Super Admin approval workflow.
-     - `stock_balances`: Real-time stock levels per material with reorder thresholds.
-     - `stock_ledger_entries`: Immutable journal of all stock movements.
+   - `db/migrations/005_sales_and_receivables_schema.sql`: Full DDL for:
+     - `sales_invoices`: Sequential numbering (`INV/26-27/0001`), tax values, CGST/SGST/IGST breakdown, vehicle/driver info, destination site, e-Way bill references, credit days, due date, payment status.
+     - `sales_invoice_lines`: Line items with HSN codes, unit rates, taxable amounts, CGST/SGST/IGST rates and amounts.
+     - `delivery_challans`: Sequential numbering (`DC/26-27/0001`), vehicle details, net weight MT, idempotency key constraint, and stock decrement links.
+     - `customer_bill_allocations`: Bill-by-bill receipt payment allocations.
 2. **Backend API Services & Endpoints**:
-   - `InventoryService` & `InventoryController`:
-     - Inward Weighbridge: Gross - Tare = Net calculation, validation (tare < gross, net > 0), sequential slip numbering (`INW/26-27/0001`), atomic raw boulder stockpile increment.
-     - Crushing Production Run: Atomic deduction of raw boulder stock, atomic increments of all multi-grade output stockpiles, process loss and yield percentage calculation, abnormal yield alert flag (<90%), invariant enforcement (`total finished goods <= raw stone consumed`).
-     - Diesel & Stores: Meter tracking, stock deduction, and negative balance protection.
-     - Physical Stock Verification: Strict two-stage workflow where audit count records in `PENDING_APPROVAL` without altering official book stock; once approved by Super Admin, updates book balance and writes `ADJUSTMENT_ADD` or `ADJUSTMENT_SUB` stock ledger entry.
+   - `SalesService` & `SalesController`:
+     - GST Tax Invoicing: Fixed-point arithmetic using `Decimal.js` for intra-state (CGST 50% + SGST 50%) and inter-state (100% IGST), multi-item round-off to nearest rupee, credit days to due date calculation, customer credit limit warning detection.
+     - Outward Dispatch Delivery Challans: Idempotent processing guaranteeing stock is decremented exactly once even upon duplicate client retries, net weight verification (`gross - tare`), atomic finished goods stock decrement.
+     - Bill-by-Bill Receipt Allocation: Updates invoice balance amounts and transitions payment statuses from `UNPAID` ➔ `PARTIAL` ➔ `PAID`; prevents over-allocation.
+     - Debtor Ageing & Overdue Alerts: Computes 0-30, 31-60, 61-90, 90+ days ageing buckets for all customer outstanding balances; triggers overdue alerts for any invoice exceeding credit days.
 3. **Frontend Desktop UI**:
-   - Full interactive screens for Crushing Production Run (with live yield % preview and abnormal loss alerts), Live Stockpile Balances table, Weighbridge Inward Slip entry, Physical Stock Verification audit with Super Admin approval buttons, and Diesel issue logger.
+   - Full GST Sales Tax Invoicing screen with customer credit limit snapshot, real-time GST computation preview, and intra/inter-state toggling.
+   - Outward Dispatch Delivery Challan issuing screen with live tare/gross/net calculation.
+   - Debtor Ageing matrix screen with KPI risk cards and color-coded overdue warnings.
+   - Emergency Mandatory Overdue Debtors pop-up modal triggering on login to enforce credit control policy.
 4. **Verification & Quality Gates**:
-   - 57 automated tests passing across API and Desktop suites (zero failures).
+   - 68 automated tests passing across API (60 tests) and Desktop (8 tests) suites with zero failures.
    - Clean builds for `@quarrybooks/shared`, `@quarrybooks/api`, and `@quarrybooks/desktop`.

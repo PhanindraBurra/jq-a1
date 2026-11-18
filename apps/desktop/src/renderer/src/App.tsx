@@ -50,6 +50,10 @@ import {
   StockCountDto,
   StockCountStatus,
   StockMovementType,
+  SalesInvoiceDto,
+  DeliveryChallanDto,
+  DebtorAgeingItemDto,
+  InvoicePaymentStatus,
   isValidGSTIN
 } from '@quarrybooks/shared';
 
@@ -357,6 +361,190 @@ export default function App() {
   const [auditPhysicalStock, setAuditPhysicalStock] = useState('3410.0');
   const [auditNotes, setAuditNotes] = useState('Routine laser survey of stockpile #2');
   const [auditFormError, setAuditFormError] = useState<string | null>(null);
+
+  // Phase 5: Sales Billing, Dispatch & Receivables State
+  const [salesSubTab, setSalesSubTab] = useState<'invoices' | 'dispatch'>('invoices');
+  const [showOverdueModal, setShowOverdueModal] = useState(true);
+
+  const [invoices, setInvoices] = useState<SalesInvoiceDto[]>([
+    {
+      id: 'inv-1',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      invoiceNumber: 'INV/26-27/0001',
+      invoiceDate: '2026-05-02',
+      dueDate: '2026-06-01',
+      customerPartyId: '70000000-0000-0000-0000-000000000001',
+      customerName: 'Sri Venkateswara Constructions',
+      customerGstin: '37AAAAJ1234A1Z5',
+      placeOfSupply: '37-Andhra Pradesh',
+      isInterstate: false,
+      vehicleNumber: 'AP39TY4582',
+      driverName: 'K. Subba Rao',
+      destinationSite: 'NH-16 Flyover Bridge Site Package 2',
+      ewayBillNumber: '371089204812',
+      subtotalTaxable: 21600.0,
+      cgstAmount: 540.0,
+      sgstAmount: 540.0,
+      igstAmount: 0.0,
+      totalTaxAmount: 1080.0,
+      roundOff: 0.0,
+      grandTotal: 22680.0,
+      paidAmount: 0.0,
+      balanceAmount: 22680.0,
+      paymentStatus: InvoicePaymentStatus.UNPAID,
+      creditDays: 30,
+      status: 'POSTED',
+      lines: [
+        {
+          id: 'inv-l-1',
+          materialId: '80000000-0000-0000-0000-000000000002',
+          materialName: '20mm Graded Aggregate',
+          hsnCode: '25171010',
+          quantity: 45.0,
+          uom: 'Tonne',
+          unitRate: 480.0,
+          taxableAmount: 21600.0,
+          cgstRate: 2.5,
+          cgstAmount: 540.0,
+          sgstRate: 2.5,
+          sgstAmount: 540.0,
+          igstRate: 0.0,
+          igstAmount: 0.0,
+          totalAmount: 22680.0
+        }
+      ],
+      createdAt: '2026-05-02T10:00:00Z'
+    },
+    {
+      id: 'inv-2',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      invoiceNumber: 'INV/26-27/0002',
+      invoiceDate: '2026-04-10',
+      dueDate: '2026-05-10',
+      customerPartyId: '70000000-0000-0000-0000-000000000001',
+      customerName: 'Sri Venkateswara Constructions',
+      customerGstin: '37AAAAJ1234A1Z5',
+      placeOfSupply: '37-Andhra Pradesh',
+      isInterstate: false,
+      vehicleNumber: 'AP39TY9821',
+      driverName: 'M. Narayana',
+      destinationSite: 'R&B Canal Lining Works',
+      subtotalTaxable: 45000.0,
+      cgstAmount: 1125.0,
+      sgstAmount: 1125.0,
+      igstAmount: 0.0,
+      totalTaxAmount: 2250.0,
+      roundOff: 0.0,
+      grandTotal: 47250.0,
+      paidAmount: 0.0,
+      balanceAmount: 47250.0,
+      paymentStatus: InvoicePaymentStatus.UNPAID,
+      creditDays: 30,
+      status: 'POSTED',
+      lines: [
+        {
+          id: 'inv-l-2',
+          materialId: '80000000-0000-0000-0000-000000000003',
+          materialName: 'M-Sand (Zone II Crushed Sand)',
+          hsnCode: '25171020',
+          quantity: 80.0,
+          uom: 'Tonne',
+          unitRate: 562.5,
+          taxableAmount: 45000.0,
+          cgstRate: 2.5,
+          cgstAmount: 1125.0,
+          sgstRate: 2.5,
+          sgstAmount: 1125.0,
+          igstRate: 0.0,
+          igstAmount: 0.0,
+          totalAmount: 47250.0
+        }
+      ],
+      createdAt: '2026-04-10T14:30:00Z'
+    }
+  ]);
+
+  const [challans, setChallans] = useState<DeliveryChallanDto[]>([
+    {
+      id: 'dc-1',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      challanNumber: 'DC/26-27/0001',
+      dispatchDate: '2026-05-18',
+      customerPartyId: '70000000-0000-0000-0000-000000000001',
+      customerName: 'Sri Venkateswara Constructions',
+      vehicleNumber: 'AP39TY4582',
+      driverName: 'K. Subba Rao',
+      destinationSite: 'NH-16 Flyover Bridge Site Package 2',
+      materialId: '80000000-0000-0000-0000-000000000002',
+      materialName: '20mm Graded Aggregate',
+      quantityDispatchedMt: 32.5,
+      grossWeightMt: 44.8,
+      tareWeightMt: 12.3,
+      netWeightMt: 32.5,
+      status: 'DISPATCHED',
+      idempotencyKey: 'idemp-seed-dc-01',
+      createdAt: '2026-05-18T11:00:00Z'
+    }
+  ]);
+
+  const [debtorAgeing] = useState<DebtorAgeingItemDto[]>([
+    {
+      customerPartyId: '70000000-0000-0000-0000-000000000001',
+      customerName: 'Sri Venkateswara Constructions',
+      customerPhone: '+91 98490 55667',
+      creditLimit: 500000.0,
+      creditDays: 30,
+      currentBalance: 420000.0,
+      bucket0To30: 140000.0,
+      bucket31To60: 180000.0,
+      bucket61To90: 100000.0,
+      bucket90Plus: 0.0,
+      totalOutstanding: 420000.0,
+      isOverdue: true,
+      isCreditLimitExceeded: false,
+      overdueBillsCount: 3
+    },
+    {
+      customerPartyId: '70000000-0000-0000-0000-000000000002',
+      customerName: 'Navayuga Infra Projects Ltd',
+      customerPhone: '+91 94401 22334',
+      creditLimit: 300000.0,
+      creditDays: 45,
+      currentBalance: 345000.0,
+      bucket0To30: 45000.0,
+      bucket31To60: 120000.0,
+      bucket61To90: 80000.0,
+      bucket90Plus: 100000.0,
+      totalOutstanding: 345000.0,
+      isOverdue: true,
+      isCreditLimitExceeded: true,
+      overdueBillsCount: 4
+    }
+  ]);
+
+  // Invoice Form State
+  const [invCustId, setInvCustId] = useState('70000000-0000-0000-0000-000000000001');
+  const [invDate, setInvDate] = useState('2026-05-20');
+  const [invVehicle, setInvVehicle] = useState('AP39TY1234');
+  const [invDriver, setInvDriver] = useState('R. Appa Rao');
+  const [invDestination, setInvDestination] = useState('Smart City R&B Corridor');
+  const [invEway, setInvEway] = useState('371089204999');
+  const [invMatId, setInvMatId] = useState('80000000-0000-0000-0000-000000000002');
+  const [invQty, setInvQty] = useState('30.0');
+  const [invRate, setInvRate] = useState('480.0');
+  const [invGstPercent, setInvGstPercent] = useState('5.0');
+  const [invIsInterstate, setInvIsInterstate] = useState(false);
+  const [invFormError, setInvFormError] = useState<string | null>(null);
+
+  // Dispatch Challan Form State
+  const [chCustId, setChCustId] = useState('70000000-0000-0000-0000-000000000001');
+  const [chVehicle, setChVehicle] = useState('AP39TY7788');
+  const [chDriver, setChDriver] = useState('G. Venkatesh');
+  const [chDestination, setChDestination] = useState('Expressway Service Road Site');
+  const [chMatId, setChMatId] = useState('80000000-0000-0000-0000-000000000002');
+  const [chGross, setChGross] = useState('42.80');
+  const [chTare, setChTare] = useState('12.30');
+  const [chFormError, setChFormError] = useState<string | null>(null);
 
   // Conversion calculator
   const [calcQty, setCalcQty] = useState('10');
@@ -721,6 +909,155 @@ export default function App() {
     }));
 
     alert('Stock audit adjustment APPROVED. Official book stock synchronized to physical count.');
+  };
+
+  // Phase 5 Handlers
+  const handleCreateSalesInvoice = (e: React.FormEvent) => {
+    e.preventDefault();
+    setInvFormError(null);
+
+    const targetCustomer = parties.find(p => p.id === invCustId) || parties[0];
+    const targetMaterial = materials.find(m => m.id === invMatId) || materials[1];
+
+    const qty = parseFloat(invQty) || 0;
+    const rate = parseFloat(invRate) || 0;
+    const gstRate = parseFloat(invGstPercent) || 5;
+
+    const taxable = qty * rate;
+    let cgst = 0;
+    let sgst = 0;
+    let igst = 0;
+
+    if (invIsInterstate) {
+      igst = (taxable * gstRate) / 100;
+    } else {
+      cgst = (taxable * (gstRate / 2)) / 100;
+      sgst = (taxable * (gstRate / 2)) / 100;
+    }
+
+    const grandTotal = Math.round(taxable + cgst + sgst + igst);
+    const roundOff = grandTotal - (taxable + cgst + sgst + igst);
+
+    // Credit limit warning
+    const currentBal = parseFloat(targetCustomer.currentBalance || '0');
+    const creditLim = parseFloat(targetCustomer.creditLimit || '0');
+    if (creditLim > 0 && currentBal + grandTotal > creditLim) {
+      alert(`⚠️ CREDIT LIMIT WARNING: Generating this invoice for ₹ ${grandTotal} will push ${targetCustomer.name}'s exposure to ₹ ${(currentBal + grandTotal).toFixed(2)}, exceeding approved credit limit of ₹ ${creditLim.toFixed(2)}!`);
+    }
+
+    const invoiceNumber = `INV/26-27/${String(invoices.length + 1).padStart(4, '0')}`;
+    const invDueDate = new Date(invDate);
+    invDueDate.setDate(invDueDate.getDate() + (targetCustomer.creditDays || 30));
+
+    const newInvoice: SalesInvoiceDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      invoiceNumber,
+      invoiceDate: invDate,
+      dueDate: invDueDate.toISOString().split('T')[0],
+      customerPartyId: targetCustomer.id,
+      customerName: targetCustomer.name,
+      customerGstin: targetCustomer.gstin,
+      placeOfSupply: invIsInterstate ? '36-Telangana' : '37-Andhra Pradesh',
+      isInterstate: invIsInterstate,
+      vehicleNumber: invVehicle.trim().toUpperCase(),
+      driverName: invDriver.trim(),
+      destinationSite: invDestination.trim(),
+      ewayBillNumber: invEway.trim() || undefined,
+      subtotalTaxable: parseFloat(taxable.toFixed(2)),
+      cgstAmount: parseFloat(cgst.toFixed(2)),
+      sgstAmount: parseFloat(sgst.toFixed(2)),
+      igstAmount: parseFloat(igst.toFixed(2)),
+      totalTaxAmount: parseFloat((cgst + sgst + igst).toFixed(2)),
+      roundOff: parseFloat(roundOff.toFixed(2)),
+      grandTotal,
+      paidAmount: 0,
+      balanceAmount: grandTotal,
+      paymentStatus: InvoicePaymentStatus.UNPAID,
+      creditDays: targetCustomer.creditDays || 30,
+      status: 'POSTED',
+      lines: [
+        {
+          id: Math.random().toString(),
+          materialId: targetMaterial.id,
+          materialName: targetMaterial.name,
+          hsnCode: targetMaterial.hsnCode,
+          quantity: qty,
+          uom: 'Tonne',
+          unitRate: rate,
+          taxableAmount: parseFloat(taxable.toFixed(2)),
+          cgstRate: invIsInterstate ? 0 : gstRate / 2,
+          cgstAmount: parseFloat(cgst.toFixed(2)),
+          sgstRate: invIsInterstate ? 0 : gstRate / 2,
+          sgstAmount: parseFloat(sgst.toFixed(2)),
+          igstRate: invIsInterstate ? gstRate : 0,
+          igstAmount: parseFloat(igst.toFixed(2)),
+          totalAmount: grandTotal
+        }
+      ],
+      createdAt: new Date().toISOString()
+    };
+
+    setInvoices([newInvoice, ...invoices]);
+    alert(`GST Sales Invoice ${invoiceNumber} posted! Grand Total: ₹ ${grandTotal.toLocaleString('en-IN')}. Due on ${newInvoice.dueDate}.`);
+  };
+
+  const handleCreateDeliveryChallan = (e: React.FormEvent) => {
+    e.preventDefault();
+    setChFormError(null);
+
+    const gross = parseFloat(chGross) || 0;
+    const tare = parseFloat(chTare) || 0;
+
+    if (tare >= gross) {
+      setChFormError('Tare weight must be strictly less than Gross weight');
+      return;
+    }
+
+    const net = gross - tare;
+    const targetCustomer = parties.find(p => p.id === chCustId) || parties[0];
+    const targetMaterial = materials.find(m => m.id === chMatId) || materials[1];
+
+    const currentStock = stockBalances.find(s => s.materialId === targetMaterial.id)?.currentStock || 0;
+    if (net > currentStock) {
+      setChFormError(`Insufficient stock for ${targetMaterial.name}! Available: ${currentStock} MT, Requested dispatch: ${net.toFixed(3)} MT`);
+      return;
+    }
+
+    const challanNumber = `DC/26-27/${String(challans.length + 1).padStart(4, '0')}`;
+
+    const newChallan: DeliveryChallanDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      challanNumber,
+      dispatchDate: new Date().toISOString().split('T')[0],
+      customerPartyId: targetCustomer.id,
+      customerName: targetCustomer.name,
+      vehicleNumber: chVehicle.trim().toUpperCase(),
+      driverName: chDriver.trim(),
+      destinationSite: chDestination.trim(),
+      materialId: targetMaterial.id,
+      materialName: targetMaterial.name,
+      quantityDispatchedMt: parseFloat(net.toFixed(3)),
+      grossWeightMt: parseFloat(gross.toFixed(3)),
+      tareWeightMt: parseFloat(tare.toFixed(3)),
+      netWeightMt: parseFloat(net.toFixed(3)),
+      status: 'DISPATCHED',
+      idempotencyKey: `idemp-ui-${Date.now()}`,
+      createdAt: new Date().toISOString()
+    };
+
+    setChallans([newChallan, ...challans]);
+
+    // Atomic Stock Decrement
+    setStockBalances(prev => prev.map(sb => {
+      if (sb.materialId === targetMaterial.id) {
+        return { ...sb, currentStock: parseFloat((sb.currentStock - net).toFixed(3)) };
+      }
+      return sb;
+    }));
+
+    alert(`Outward Delivery Challan ${challanNumber} generated. Net ${net.toFixed(3)} MT dispatched. Finished stock decremented.`);
   };
 
   if (!user) {
@@ -2389,6 +2726,552 @@ export default function App() {
                 </div>
               )}
             </div>
+          ) : activeTab === 'sales' ? (
+            /* GST SALES BILLING & DISPATCH SCREEN (Phase 5 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Sales Invoicing & Outward Dispatch</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    GST-compliant tax invoices (CGST/SGST/IGST), e-Way bill data, vehicle dispatch challans and finished stock deduction
+                  </p>
+                </div>
+              </div>
+
+              {/* Sub-Tabs */}
+              <div className="flex border-b border-qbgray-border space-x-6 text-xs font-semibold text-gray-500">
+                <button
+                  onClick={() => setSalesSubTab('invoices')}
+                  className={`pb-2 transition ${
+                    salesSubTab === 'invoices'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  GST Sales Tax Invoices
+                </button>
+                <button
+                  onClick={() => setSalesSubTab('dispatch')}
+                  className={`pb-2 transition ${
+                    salesSubTab === 'dispatch'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Outward Delivery Challans (Dispatch)
+                </button>
+              </div>
+
+              {/* Invoices Sub-Tab */}
+              {salesSubTab === 'invoices' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Invoice Form */}
+                  <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-4 flex items-center gap-2">
+                      <Receipt className="w-4 h-4 text-qbblue" />
+                      Create Official GST Tax Invoice
+                    </h3>
+
+                    {invFormError && (
+                      <div className="mb-4 p-3 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{invFormError}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleCreateSalesInvoice} className="space-y-4 text-xs">
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Customer (Debtor)</label>
+                          <select
+                            value={invCustId}
+                            onChange={(e) => setInvCustId(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                          >
+                            {parties.filter(p => p.partyType === PartyType.CUSTOMER).map(c => (
+                              <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Invoice Date</label>
+                          <input
+                            type="date"
+                            value={invDate}
+                            onChange={(e) => setInvDate(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Vehicle Number</label>
+                          <input
+                            type="text"
+                            value={invVehicle}
+                            onChange={(e) => setInvVehicle(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue uppercase font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Driver Name</label>
+                          <input
+                            type="text"
+                            value={invDriver}
+                            onChange={(e) => setInvDriver(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Destination Project Site</label>
+                          <input
+                            type="text"
+                            value={invDestination}
+                            onChange={(e) => setInvDestination(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">e-Way Bill No (Optional)</label>
+                          <input
+                            type="text"
+                            value={invEway}
+                            onChange={(e) => setInvEway(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="p-3 bg-gray-50 rounded border">
+                        <div className="grid grid-cols-4 gap-3">
+                          <div>
+                            <label className="block font-medium text-gray-700 mb-1">Stone Product</label>
+                            <select
+                              value={invMatId}
+                              onChange={(e) => setInvMatId(e.target.value)}
+                              className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                            >
+                              {materials.map(m => (
+                                <option key={m.id} value={m.id}>{m.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block font-medium text-gray-700 mb-1">Quantity (MT)</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={invQty}
+                              onChange={(e) => setInvQty(e.target.value)}
+                              required
+                              className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-medium text-gray-700 mb-1">Rate (₹ / MT)</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={invRate}
+                              onChange={(e) => setInvRate(e.target.value)}
+                              required
+                              className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-medium text-gray-700 mb-1">GST Rate (%)</label>
+                            <select
+                              value={invGstPercent}
+                              onChange={(e) => setInvGstPercent(e.target.value)}
+                              className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                            >
+                              <option value="5.0">5% (Crushed Stone / Aggregates)</option>
+                              <option value="12.0">12%</option>
+                              <option value="18.0">18%</option>
+                              <option value="0.0">0% (Exempt)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id="interstateCheck"
+                            checked={invIsInterstate}
+                            onChange={(e) => setInvIsInterstate(e.target.checked)}
+                            className="rounded text-qbblue"
+                          />
+                          <label htmlFor="interstateCheck" className="text-gray-700 text-xs font-medium">
+                            Inter-State Supply (Levy 100% IGST instead of CGST + SGST)
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Live Calculation Preview */}
+                      {(() => {
+                        const q = parseFloat(invQty) || 0;
+                        const r = parseFloat(invRate) || 0;
+                        const gRate = parseFloat(invGstPercent) || 5;
+                        const taxable = q * r;
+                        const cgst = invIsInterstate ? 0 : (taxable * (gRate / 2)) / 100;
+                        const sgst = invIsInterstate ? 0 : (taxable * (gRate / 2)) / 100;
+                        const igst = invIsInterstate ? (taxable * gRate) / 100 : 0;
+                        const total = Math.round(taxable + cgst + sgst + igst);
+                        return (
+                          <div className="p-3 bg-blue-50 border border-blue-200 rounded flex items-center justify-between">
+                            <div>
+                              <span className="text-gray-500">Taxable Value: </span>
+                              <strong className="text-navy-800">₹ {taxable.toFixed(2)}</strong>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">{invIsInterstate ? 'IGST:' : 'CGST + SGST:'} </span>
+                              <strong className="text-navy-800">₹ {(cgst + sgst + igst).toFixed(2)}</strong>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">Invoice Total: </span>
+                              <strong className="text-lg font-bold text-qbblue">₹ {total.toLocaleString('en-IN')}</strong>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      <button
+                        type="submit"
+                        disabled={isFyLocked}
+                        className="w-full py-2.5 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow flex items-center justify-center gap-2 disabled:bg-gray-400"
+                      >
+                        <Receipt className="w-4 h-4" />
+                        Generate & Post GST Sales Tax Invoice
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Customer Credit Snapshot */}
+                  <div className="space-y-4">
+                    <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                      <h3 className="text-xs font-bold text-navy-800 uppercase tracking-wider mb-3">
+                        Selected Customer Credit Status
+                      </h3>
+                      {(() => {
+                        const cust = parties.find(p => p.id === invCustId) || parties[0];
+                        return (
+                          <div className="space-y-3 text-xs">
+                            <div className="flex justify-between border-b pb-2">
+                              <span className="text-gray-500">Customer Name:</span>
+                              <span className="font-semibold text-navy-800">{cust.name}</span>
+                            </div>
+                            <div className="flex justify-between border-b pb-2">
+                              <span className="text-gray-500">Approved Credit Limit:</span>
+                              <span className="font-semibold text-navy-800">₹ {cust.creditLimit}</span>
+                            </div>
+                            <div className="flex justify-between border-b pb-2">
+                              <span className="text-gray-500">Approved Credit Terms:</span>
+                              <span className="font-semibold text-navy-800">{cust.creditDays} Days</span>
+                            </div>
+                            <div className="flex justify-between border-b pb-2">
+                              <span className="text-gray-500">Current Outstanding:</span>
+                              <span className="font-bold text-red-600">₹ {cust.currentBalance} {cust.balanceType}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-500">GSTIN:</span>
+                              <span className="font-mono text-gray-700">{cust.gstin || 'Unregistered'}</span>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Delivery Challans Sub-Tab */}
+              {salesSubTab === 'dispatch' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Challan Form */}
+                  <div className="lg:col-span-1 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-4 flex items-center gap-2">
+                      <Truck className="w-4 h-4 text-qbblue" />
+                      Issue Outward Delivery Challan
+                    </h3>
+
+                    {chFormError && (
+                      <div className="mb-4 p-3 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{chFormError}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleCreateDeliveryChallan} className="space-y-3 text-xs">
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Customer</label>
+                        <select
+                          value={chCustId}
+                          onChange={(e) => setChCustId(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                        >
+                          {parties.filter(p => p.partyType === PartyType.CUSTOMER).map(c => (
+                            <option key={c.id} value={c.id}>{c.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Vehicle Number</label>
+                        <input
+                          type="text"
+                          value={chVehicle}
+                          onChange={(e) => setChVehicle(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue uppercase font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Destination Site</label>
+                        <input
+                          type="text"
+                          value={chDestination}
+                          onChange={(e) => setChDestination(e.target.value)}
+                          required
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Material</label>
+                        <select
+                          value={chMatId}
+                          onChange={(e) => setChMatId(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                        >
+                          {materials.map(m => (
+                            <option key={m.id} value={m.id}>{m.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Gross (MT)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={chGross}
+                            onChange={(e) => setChGross(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Tare (MT)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={chTare}
+                            onChange={(e) => setChTare(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono font-bold"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isFyLocked}
+                        className="w-full py-2 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow flex items-center justify-center gap-2 mt-2"
+                      >
+                        <Truck className="w-4 h-4" /> Issue Delivery Challan
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Challans Table */}
+                  <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-3">Outward Dispatch Register</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                          <tr>
+                            <th className="py-2.5 px-3">Challan No</th>
+                            <th className="py-2.5 px-3">Date</th>
+                            <th className="py-2.5 px-3">Customer</th>
+                            <th className="py-2.5 px-3">Vehicle</th>
+                            <th className="py-2.5 px-3">Material</th>
+                            <th className="py-2.5 px-3 text-right">Net Weight (MT)</th>
+                            <th className="py-2.5 px-3 text-center">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {challans.map((c) => (
+                            <tr key={c.id} className="hover:bg-gray-50">
+                              <td className="py-2.5 px-3 font-semibold text-qbblue">{c.challanNumber}</td>
+                              <td className="py-2.5 px-3">{c.dispatchDate}</td>
+                              <td className="py-2.5 px-3 font-medium text-navy-800">{c.customerName}</td>
+                              <td className="py-2.5 px-3 font-mono">{c.vehicleNumber}</td>
+                              <td className="py-2.5 px-3">{c.materialName}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                                {c.netWeightMt.toFixed(3)} MT
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                  {c.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Invoices Register Table */}
+              <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                <h3 className="text-sm font-bold text-navy-800 mb-3">Posted GST Tax Invoices</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2.5 px-3">Invoice Number</th>
+                        <th className="py-2.5 px-3">Date</th>
+                        <th className="py-2.5 px-3">Due Date</th>
+                        <th className="py-2.5 px-3">Customer Name</th>
+                        <th className="py-2.5 px-3">Vehicle</th>
+                        <th className="py-2.5 px-3 text-right">Taxable (₹)</th>
+                        <th className="py-2.5 px-3 text-right">Tax (₹)</th>
+                        <th className="py-2.5 px-3 text-right">Grand Total (₹)</th>
+                        <th className="py-2.5 px-3 text-center">Payment Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {invoices.map((inv) => (
+                        <tr key={inv.id} className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-qbblue">{inv.invoiceNumber}</td>
+                          <td className="py-2.5 px-3">{inv.invoiceDate}</td>
+                          <td className="py-2.5 px-3 text-gray-600">{inv.dueDate}</td>
+                          <td className="py-2.5 px-3 font-medium text-navy-800">{inv.customerName}</td>
+                          <td className="py-2.5 px-3 font-mono">{inv.vehicleNumber}</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ {inv.subtotalTaxable.toFixed(2)}</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ {inv.totalTaxAmount.toFixed(2)}</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                            ₹ {inv.grandTotal.toFixed(2)}
+                          </td>
+                          <td className="py-2.5 px-3 text-center">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                inv.paymentStatus === InvoicePaymentStatus.PAID
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : inv.paymentStatus === InvoicePaymentStatus.PARTIAL
+                                  ? 'bg-blue-100 text-qbblue'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {inv.paymentStatus}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ) : activeTab === 'outstanding' ? (
+            /* DEBTOR AGEING & OVERDUE RECEIVABLES SCREEN (Phase 5 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Debtor Ageing & Outstanding Receivables</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Customer bill-by-bill outstanding categorized into 0-30, 31-60, 61-90, and 90+ days ageing buckets
+                  </p>
+                </div>
+              </div>
+
+              {/* Ageing Summary KPIs */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                  <div className="text-gray-500 text-xs font-medium">Total Receivables</div>
+                  <div className="mt-2 text-2xl font-bold text-navy-800">₹ 7,65,000.00</div>
+                  <p className="text-[11px] text-gray-500 mt-1">2 Active Customer Accounts</p>
+                </div>
+
+                <div className="bg-white p-4 rounded-lg shadow-sm border border-qbdanger/30 bg-red-50/20">
+                  <div className="text-qbdanger text-xs font-medium flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4" /> Overdue (&gt; 30 Days)
+                  </div>
+                  <div className="mt-2 text-2xl font-bold text-qbdanger">₹ 5,80,000.00</div>
+                  <p className="text-[11px] text-red-600 mt-1">7 Bills past credit terms</p>
+                </div>
+
+                <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                  <div className="text-gray-500 text-xs font-medium">Critical (&gt; 90 Days)</div>
+                  <div className="mt-2 text-2xl font-bold text-amber-700">₹ 1,00,000.00</div>
+                  <p className="text-[11px] text-amber-600 mt-1">Immediate legal escalation</p>
+                </div>
+
+                <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                  <div className="text-gray-500 text-xs font-medium">Credit Limit Breaches</div>
+                  <div className="mt-2 text-2xl font-bold text-purple-700">1 Customer</div>
+                  <p className="text-[11px] text-purple-600 mt-1">Navayuga Infra Projects</p>
+                </div>
+              </div>
+
+              {/* Ageing Matrix Table */}
+              <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                <h3 className="text-sm font-bold text-navy-800 mb-3">Customer Ageing Schedule</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2.5 px-3">Customer Name</th>
+                        <th className="py-2.5 px-3">Credit Terms</th>
+                        <th className="py-2.5 px-3 text-right">0–30 Days</th>
+                        <th className="py-2.5 px-3 text-right">31–60 Days</th>
+                        <th className="py-2.5 px-3 text-right">61–90 Days</th>
+                        <th className="py-2.5 px-3 text-right">90+ Days</th>
+                        <th className="py-2.5 px-3 text-right">Total Outstanding</th>
+                        <th className="py-2.5 px-3 text-center">Risk Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {debtorAgeing.map((a) => (
+                        <tr key={a.customerPartyId} className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-semibold text-navy-800">
+                            <div>{a.customerName}</div>
+                            <div className="text-[10px] text-gray-500">Limit: ₹ {a.creditLimit.toLocaleString('en-IN')}</div>
+                          </td>
+                          <td className="py-2.5 px-3 font-medium text-gray-700">{a.creditDays} Days</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ {a.bucket0To30.toLocaleString('en-IN')}</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-medium text-amber-700">₹ {a.bucket31To60.toLocaleString('en-IN')}</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-medium text-red-600">₹ {a.bucket61To90.toLocaleString('en-IN')}</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-red-700">₹ {a.bucket90Plus.toLocaleString('en-IN')}</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                            ₹ {a.totalOutstanding.toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-center">
+                            {a.isCreditLimitExceeded ? (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">
+                                Limit Exceeded
+                              </span>
+                            ) : a.isOverdue ? (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-qbdanger">
+                                Overdue Alert
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                Current
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="bg-white p-8 rounded-lg shadow-sm border border-qbgray-border max-w-4xl mx-auto text-center py-16">
               <div className="inline-flex p-4 bg-blue-50 text-qbblue rounded-full mb-3">
@@ -2518,6 +3401,71 @@ export default function App() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Overdue Debtors Alert Modal (Mandatory Login Alert - Task 6.4) */}
+      {showOverdueModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-fadeIn">
+          <div className="bg-white rounded-lg shadow-2xl max-w-xl w-full p-6 border-2 border-qbdanger">
+            <div className="flex items-center gap-3 text-qbdanger mb-3">
+              <div className="p-2 bg-red-100 rounded-full">
+                <AlertCircle className="w-6 h-6 text-qbdanger" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-navy-800">
+                  Critical Overdue Debtors Alert
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Daily Login Risk Notice • Follow-up required prior to dispatch release
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-700 mb-4 bg-red-50 p-3 rounded border border-red-200">
+              The following customer accounts have unpaid GST invoices overdue past their contractual credit limits.
+              Strict company policy requires collection follow-up before approving new vehicle dispatch loads.
+            </p>
+
+            <div className="border rounded overflow-hidden mb-4">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-gray-100 text-gray-700 font-semibold border-b">
+                  <tr>
+                    <th className="py-2 px-3">Customer</th>
+                    <th className="py-2 px-3">Phone</th>
+                    <th className="py-2 px-3 text-right">Overdue (&gt;30d)</th>
+                    <th className="py-2 px-3 text-right">Total O/S</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {debtorAgeing.filter(d => d.isOverdue).map((d) => (
+                    <tr key={d.customerPartyId} className="hover:bg-red-50/40">
+                      <td className="py-2 px-3 font-semibold text-navy-800">{d.customerName}</td>
+                      <td className="py-2 px-3 text-gray-600">{d.customerPhone}</td>
+                      <td className="py-2 px-3 text-right font-bold text-red-600">
+                        ₹ {(d.bucket31To60 + d.bucket61To90 + d.bucket90Plus).toLocaleString('en-IN')}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono font-medium">
+                        ₹ {d.totalOutstanding.toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex justify-between items-center pt-2">
+              <span className="text-[11px] text-gray-500">
+                Acknowledged by: <strong>{user?.fullName}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowOverdueModal(false)}
+                className="px-4 py-2 bg-navy-800 hover:bg-navy-900 text-white font-semibold rounded text-xs shadow flex items-center gap-1.5"
+              >
+                Acknowledge & Proceed to Dashboard
+              </button>
+            </div>
           </div>
         </div>
       )}
