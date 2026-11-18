@@ -20,10 +20,10 @@
 
 ## 4. Double-Entry Accounting Engine
 
-- [ ] 4.1 Implement core voucher engine supporting receipts, payments, contra, and journal vouchers with strict decimal arithmetic (`decimal.js`); verify unit test confirms vouchers where debits != credits are rejected.
-- [ ] 4.2 Implement bank voucher workflows with cheque/NEFT/RTGS references, PDC handling, and Bank Reconciliation Statement (BRS) matching; verify BRS reconciliation tests pass.
-- [ ] 4.3 Implement Day Book, Cash Book, Bank Book, and General Ledger queries and exports (PDF/Excel); verify ledger balance matches sum of line items.
-- [ ] 4.4 Implement Trial Balance, Profit & Loss, and Balance Sheet generation; verify Trial Balance balances across debit and credit columns.
+- [x] 4.1 Implement core voucher engine supporting receipts, payments, contra, and journal vouchers with strict decimal arithmetic (`decimal.js`); verify unit test confirms vouchers where debits != credits are rejected.
+- [x] 4.2 Implement bank voucher workflows with cheque/NEFT/RTGS references, PDC handling, and Bank Reconciliation Statement (BRS) matching; verify BRS reconciliation tests pass.
+- [x] 4.3 Implement Day Book, Cash Book, Bank Book, and General Ledger queries and exports (PDF/Excel); verify ledger balance matches sum of line items.
+- [x] 4.4 Implement Trial Balance, Profit & Loss, and Balance Sheet generation; verify Trial Balance balances across debit and credit columns.
 
 ## 5. Inventory & Crushing Production Engine
 

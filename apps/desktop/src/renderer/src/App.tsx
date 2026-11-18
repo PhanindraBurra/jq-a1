@@ -22,7 +22,9 @@ import {
   Lock,
   Unlock,
   Scale,
-  RefreshCw
+  RefreshCw,
+  Calendar,
+  DollarSign
 } from 'lucide-react';
 import {
   UserProfileDto,
@@ -32,6 +34,11 @@ import {
   MaterialDto,
   MaterialCategory,
   UnitOfMeasure,
+  VoucherType,
+  VoucherDto,
+  VoucherStatus,
+  DayBookItemDto,
+  BrsRecordDto,
   isValidGSTIN
 } from '@quarrybooks/shared';
 
@@ -47,12 +54,16 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [mastersSubTab, setMastersSubTab] = useState<'parties' | 'materials' | 'accounts' | 'company'>('parties');
+  const [accountsSubTab, setAccountsSubTab] = useState<'vouchers' | 'daybook' | 'brs' | 'trialbalance'>('vouchers');
 
   // Login Form State
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
+
+  // Period Lock State
+  const [isFyLocked, setIsFyLocked] = useState(false);
 
   // Masters Data State
   const [parties, setParties] = useState<PartyDto[]>([
@@ -133,29 +144,87 @@ export default function App() {
       minStockLevel: '300.000',
       standardRate: '560.00',
       isActive: true
-    },
-    {
-      id: '80000000-0000-0000-0000-000000000004',
-      companyId: '50000000-0000-0000-0000-000000000001',
-      code: 'MAT-DST-001',
-      name: 'Stone Dust',
-      category: MaterialCategory.DUST,
-      gradeSize: 'Dust',
-      hsnCode: '25171020',
-      baseUom: UnitOfMeasure.TONNE,
-      minStockLevel: '100.000',
-      standardRate: '220.00',
-      isActive: true
     }
   ]);
 
-  // Unit Conversion Widget State
+  // Vouchers Data State (Phase 3 Deliverable)
+  const [vouchers, setVouchers] = useState<VoucherDto[]>([
+    {
+      id: 'a0000000-0000-0000-0000-000000000001',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      financialYearId: '60000000-0000-0000-0000-000000000001',
+      voucherType: VoucherType.RECEIPT,
+      voucherNumber: 'RCPT/26-27/0001',
+      voucherDate: '2026-05-10',
+      narration: 'Received RTGS from Sri Venkateswara Constructions against INV-26-0042',
+      referenceNo: 'RTGS-SBIN12093849',
+      status: VoucherStatus.POSTED,
+      totalAmount: '180000.00',
+      lines: [
+        {
+          id: 'b1',
+          ledgerId: '90000000-0000-0000-0000-000000000002',
+          ledgerName: 'State Bank of India — Current A/c 3892019482',
+          debit: '180000.00',
+          credit: '0.00'
+        },
+        {
+          id: 'b2',
+          ledgerId: '90000000-0000-0000-0000-000000000003',
+          ledgerName: 'Sri Venkateswara Constructions',
+          debit: '0.00',
+          credit: '180000.00'
+        }
+      ],
+      createdAt: '2026-05-10T10:30:00.000Z'
+    }
+  ]);
+
+  const [dayBookEntries] = useState<DayBookItemDto[]>([
+    {
+      voucherId: 'a0000000-0000-0000-0000-000000000001',
+      voucherNumber: 'RCPT/26-27/0001',
+      voucherType: VoucherType.RECEIPT,
+      voucherDate: '2026-05-10',
+      particulars: 'State Bank of India (Dr) / Sri Venkateswara Constructions (Cr)',
+      totalDebit: '180000.00',
+      totalCredit: '180000.00',
+      narration: 'Received RTGS against INV-26-0042'
+    }
+  ]);
+
+  const [brsRecords] = useState<BrsRecordDto[]>([
+    {
+      id: 'c0000000-0000-0000-0000-000000000001',
+      voucherId: 'a0000000-0000-0000-0000-000000000001',
+      voucherNumber: 'RCPT/26-27/0001',
+      voucherDate: '2026-05-10',
+      particulars: 'Sri Venkateswara Constructions (RTGS-SBIN12093849)',
+      amount: '180000.00',
+      voucherType: VoucherType.RECEIPT,
+      statementDate: '2026-05-11',
+      clearanceDate: '2026-05-11',
+      isReconciled: true,
+      notes: 'Cleared in May statement'
+    }
+  ]);
+
+  // Voucher Form State
+  const [newVoucherType, setNewVoucherType] = useState<VoucherType>(VoucherType.RECEIPT);
+  const [newVoucherDate, setNewVoucherDate] = useState('2026-06-15');
+  const [newVoucherRef, setNewVoucherRef] = useState('');
+  const [newVoucherNarration, setNewVoucherNarration] = useState('');
+  const [newVoucherDrAmount, setNewVoucherDrAmount] = useState('50000.00');
+  const [newVoucherCrAmount, setNewVoucherCrAmount] = useState('50000.00');
+  const [voucherFormError, setVoucherFormError] = useState<string | null>(null);
+
+  // Conversion calculator
   const [calcQty, setCalcQty] = useState('10');
   const [calcFromUom, setCalcFromUom] = useState<UnitOfMeasure>(UnitOfMeasure.BRASS);
   const [calcToUom, setCalcToUom] = useState<UnitOfMeasure>(UnitOfMeasure.CFT);
   const [calcResult, setCalcResult] = useState('1000.000');
 
-  // Party Modal State
+  // Party modal
   const [showPartyModal, setShowPartyModal] = useState(false);
   const [partyType, setPartyType] = useState<PartyType>(PartyType.CUSTOMER);
   const [partyCode, setPartyCode] = useState('');
@@ -166,10 +235,6 @@ export default function App() {
   const [partyCreditDays, setPartyCreditDays] = useState('30');
   const [partyFormError, setPartyFormError] = useState<string | null>(null);
 
-  // Period Lock State
-  const [isFyLocked, setIsFyLocked] = useState(false);
-
-  // Handle Login
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
@@ -183,17 +248,11 @@ export default function App() {
       });
 
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Login failed');
-      }
-
+      if (!res.ok) throw new Error(data.message || 'Login failed');
       setUser(data.user);
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setLoginError(err.message);
-      } else {
-        setLoginError('Unable to connect to local backend server (port 4000)');
-      }
+      if (err instanceof Error) setLoginError(err.message);
+      else setLoginError('Unable to connect to local backend server (port 4000)');
     } finally {
       setLoginLoading(false);
     }
@@ -252,6 +311,58 @@ export default function App() {
     setPartyName('');
     setPartyGstin('');
     setPartyPhone('');
+  };
+
+  const handlePostVoucher = (e: React.FormEvent) => {
+    e.preventDefault();
+    setVoucherFormError(null);
+
+    const dr = parseFloat(newVoucherDrAmount) || 0;
+    const cr = parseFloat(newVoucherCrAmount) || 0;
+
+    if (dr !== cr) {
+      setVoucherFormError(
+        `Double-entry balance violation! Total Debits (₹${dr.toFixed(2)}) != Total Credits (₹${cr.toFixed(
+          2
+        )}). Out-of-balance difference: ₹${Math.abs(dr - cr).toFixed(2)}`
+      );
+      return;
+    }
+
+    const newVch: VoucherDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      financialYearId: '60000000-0000-0000-0000-000000000001',
+      voucherType: newVoucherType,
+      voucherNumber: `${newVoucherType.substring(0, 4)}/26-27/${(vouchers.length + 1).toString().padStart(4, '0')}`,
+      voucherDate: newVoucherDate,
+      narration: newVoucherNarration,
+      referenceNo: newVoucherRef,
+      status: VoucherStatus.POSTED,
+      totalAmount: dr.toFixed(2),
+      lines: [
+        {
+          id: 'l1',
+          ledgerId: '90000000-0000-0000-0000-000000000002',
+          ledgerName: 'State Bank of India — Current A/c',
+          debit: dr.toFixed(2),
+          credit: '0.00'
+        },
+        {
+          id: 'l2',
+          ledgerId: '90000000-0000-0000-0000-000000000001',
+          ledgerName: 'Main Cash-in-Hand',
+          debit: '0.00',
+          credit: cr.toFixed(2)
+        }
+      ],
+      createdAt: new Date().toISOString()
+    };
+
+    setVouchers([newVch, ...vouchers]);
+    setNewVoucherNarration('');
+    setNewVoucherRef('');
+    alert(`Voucher ${newVch.voucherNumber} posted successfully with strict double-entry balancing.`);
   };
 
   if (!user) {
@@ -543,10 +654,299 @@ export default function App() {
                 </div>
               </div>
             </div>
+          ) : activeTab === 'accounts' ? (
+            /* BANK & VOUCHERS MODULE (Phase 3 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Bank & Vouchers Accounting Engine</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Double-entry vouchers (Dr = Cr), Bank Reconciliation (BRS), Day Book and General Ledgers
+                  </p>
+                </div>
+              </div>
+
+              {/* Accounts Sub-Tabs */}
+              <div className="flex border-b border-qbgray-border space-x-6 text-xs font-semibold text-gray-500">
+                <button
+                  onClick={() => setAccountsSubTab('vouchers')}
+                  className={`pb-2 transition ${
+                    accountsSubTab === 'vouchers'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Post New Voucher
+                </button>
+                <button
+                  onClick={() => setAccountsSubTab('daybook')}
+                  className={`pb-2 transition ${
+                    accountsSubTab === 'daybook'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Day Book Register
+                </button>
+                <button
+                  onClick={() => setAccountsSubTab('brs')}
+                  className={`pb-2 transition ${
+                    accountsSubTab === 'brs'
+                      ? 'border-b-2 border-qbblue text-qbblue'
+                      : 'hover:text-gray-800'
+                  }`}
+                >
+                  Bank Reconciliation (BRS)
+                </button>
+              </div>
+
+              {/* Post Voucher Sub-Tab */}
+              {accountsSubTab === 'vouchers' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Voucher Form */}
+                  <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-qbgray-border p-5">
+                    <h3 className="text-sm font-bold text-navy-800 mb-4 flex items-center gap-2">
+                      <DollarSign className="w-4 h-4 text-qbblue" />
+                      Double-Entry Voucher Posting (Enforces Debit = Credit)
+                    </h3>
+
+                    {voucherFormError && (
+                      <div className="mb-4 p-3 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{voucherFormError}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handlePostVoucher} className="space-y-4 text-xs">
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Voucher Type</label>
+                          <select
+                            value={newVoucherType}
+                            onChange={(e) => setNewVoucherType(e.target.value as VoucherType)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-semibold"
+                          >
+                            <option value={VoucherType.RECEIPT}>Receipt (Bank / Cash In)</option>
+                            <option value={VoucherType.PAYMENT}>Payment (Bank / Cash Out)</option>
+                            <option value={VoucherType.CONTRA}>Contra (Cash ➔ Bank)</option>
+                            <option value={VoucherType.JOURNAL}>Journal Entry</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Date</label>
+                          <input
+                            type="date"
+                            value={newVoucherDate}
+                            onChange={(e) => setNewVoucherDate(e.target.value)}
+                            required
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Reference No / Cheque</label>
+                          <input
+                            type="text"
+                            placeholder="e.g. UTR-992120 / CHQ-1049"
+                            value={newVoucherRef}
+                            onChange={(e) => setNewVoucherRef(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Multi-Line Ledger Table */}
+                      <div className="border rounded overflow-hidden">
+                        <table className="w-full text-xs text-left">
+                          <thead className="bg-gray-50 border-b text-gray-600 font-semibold">
+                            <tr>
+                              <th className="py-2 px-3">Account / Ledger</th>
+                              <th className="py-2 px-3 text-right">Debit (₹)</th>
+                              <th className="py-2 px-3 text-right">Credit (₹)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            <tr>
+                              <td className="py-2.5 px-3">
+                                <span className="font-semibold text-navy-800">State Bank of India — Current A/c</span>
+                                <span className="block text-[10px] text-gray-400">LED-BANK-SBI</span>
+                              </td>
+                              <td className="py-2.5 px-3 text-right">
+                                <input
+                                  type="number"
+                                  value={newVoucherDrAmount}
+                                  onChange={(e) => setNewVoucherDrAmount(e.target.value)}
+                                  className="w-32 px-2 py-1 border rounded text-right font-bold text-navy-800"
+                                />
+                              </td>
+                              <td className="py-2.5 px-3 text-right text-gray-400">—</td>
+                            </tr>
+                            <tr>
+                              <td className="py-2.5 px-3">
+                                <span className="font-semibold text-navy-800">Main Cash-in-Hand</span>
+                                <span className="block text-[10px] text-gray-400">LED-CASH-01</span>
+                              </td>
+                              <td className="py-2.5 px-3 text-right text-gray-400">—</td>
+                              <td className="py-2.5 px-3 text-right">
+                                <input
+                                  type="number"
+                                  value={newVoucherCrAmount}
+                                  onChange={(e) => setNewVoucherCrAmount(e.target.value)}
+                                  className="w-32 px-2 py-1 border rounded text-right font-bold text-navy-800"
+                                />
+                              </td>
+                            </tr>
+                          </tbody>
+                          <tfoot className="bg-gray-50 border-t font-bold">
+                            <tr>
+                              <td className="py-2 px-3 text-right">Totals:</td>
+                              <td className="py-2 px-3 text-right text-emerald-700">₹ {parseFloat(newVoucherDrAmount || '0').toFixed(2)}</td>
+                              <td className="py-2 px-3 text-right text-emerald-700">₹ {parseFloat(newVoucherCrAmount || '0').toFixed(2)}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Narration / Remarks</label>
+                        <input
+                          type="text"
+                          placeholder="Enter voucher narration..."
+                          value={newVoucherNarration}
+                          onChange={(e) => setNewVoucherNarration(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        />
+                      </div>
+
+                      <div className="pt-2 flex justify-end">
+                        <button
+                          type="submit"
+                          className="px-4 py-2 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow flex items-center gap-2"
+                        >
+                          <CheckCircle2 className="w-4 h-4" /> Post Balanced Voucher
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Vouchers History Sidebar */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                    <h3 className="text-xs font-bold text-navy-800 uppercase tracking-wider mb-3">
+                      Recently Posted Vouchers
+                    </h3>
+                    <div className="space-y-3">
+                      {vouchers.map((v) => (
+                        <div key={v.id} className="p-2.5 bg-gray-50 rounded border border-gray-100 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-navy-800">{v.voucherNumber}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-blue-100 text-qbblue text-[10px] font-semibold">
+                              {v.voucherType}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-gray-600 truncate">{v.narration}</div>
+                          <div className="mt-2 flex items-center justify-between font-medium">
+                            <span className="text-gray-400">{v.voucherDate}</span>
+                            <span className="font-bold text-emerald-700">₹ {v.totalAmount}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Day Book Sub-Tab */}
+              {accountsSubTab === 'daybook' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-bold text-navy-800 flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-qbblue" /> Official Day Book Register
+                    </h3>
+                    <div className="text-xs text-gray-500">
+                      Showing official postings for FY 2026–27
+                    </div>
+                  </div>
+
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2.5 px-3">Date</th>
+                        <th className="py-2.5 px-3">Voucher No</th>
+                        <th className="py-2.5 px-3">Type</th>
+                        <th className="py-2.5 px-3">Particulars & Ledgers</th>
+                        <th className="py-2.5 px-3 text-right">Debit Total (₹)</th>
+                        <th className="py-2.5 px-3 text-right">Credit Total (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {dayBookEntries.map((e) => (
+                        <tr key={e.voucherId} className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-medium text-gray-600">{e.voucherDate}</td>
+                          <td className="py-2.5 px-3 font-bold text-navy-800">{e.voucherNumber}</td>
+                          <td className="py-2.5 px-3">
+                            <span className="px-2 py-0.5 rounded bg-blue-100 text-qbblue font-semibold text-[10px]">
+                              {e.voucherType}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 font-medium text-gray-900">{e.particulars}</td>
+                          <td className="py-2.5 px-3 text-right font-bold text-navy-800">₹ {e.totalDebit}</td>
+                          <td className="py-2.5 px-3 text-right font-bold text-navy-800">₹ {e.totalCredit}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* BRS Sub-Tab */}
+              {accountsSubTab === 'brs' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-navy-800">Bank Reconciliation Statement (BRS)</h3>
+                      <p className="text-[11px] text-gray-500">
+                        Matches bank statement dates against book vouchers without mutating transaction dates
+                      </p>
+                    </div>
+                  </div>
+
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b">
+                      <tr>
+                        <th className="py-2.5 px-3">Book Date</th>
+                        <th className="py-2.5 px-3">Voucher No</th>
+                        <th className="py-2.5 px-3">Particulars</th>
+                        <th className="py-2.5 px-3 text-right">Amount (₹)</th>
+                        <th className="py-2.5 px-3 text-center">Status</th>
+                        <th className="py-2.5 px-3">Statement Date</th>
+                        <th className="py-2.5 px-3">Clearance Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {brsRecords.map((r) => (
+                        <tr key={r.id} className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 text-gray-600">{r.voucherDate}</td>
+                          <td className="py-2.5 px-3 font-bold text-navy-800">{r.voucherNumber}</td>
+                          <td className="py-2.5 px-3 font-medium text-gray-900">{r.particulars}</td>
+                          <td className="py-2.5 px-3 text-right font-bold text-navy-800">₹ {r.amount}</td>
+                          <td className="py-2.5 px-3 text-center">
+                            <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px] flex items-center justify-center gap-1">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Reconciled
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-gray-600">{r.statementDate}</td>
+                          <td className="py-2.5 px-3 font-semibold text-emerald-800">{r.clearanceDate}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           ) : activeTab === 'masters' ? (
             /* MASTERS MODULE (Phase 2 Deliverable) */
             <div className="space-y-6 max-w-7xl mx-auto">
-              {/* Header */}
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-xl font-bold text-navy-800">Master Data Management</h2>
@@ -565,7 +965,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Sub-Tabs Navigation */}
+              {/* Sub-Tabs */}
               <div className="flex border-b border-qbgray-border space-x-6 text-xs font-semibold text-gray-500">
                 <button
                   onClick={() => setMastersSubTab('parties')}
@@ -899,7 +1299,7 @@ export default function App() {
                 {activeTab} Management Module
               </h2>
               <p className="text-xs text-gray-500 max-w-md mx-auto mt-1">
-                Connected to Application A backend. Ready for Phase 3–7 entity data binding.
+                Connected to Application A backend. Ready for Phase 4–7 entity data binding.
               </p>
             </div>
           )}

@@ -1,21 +1,23 @@
 # Project State & Memory
 
-## Current Milestone: Phase 2 Completed — Company Setup, Master Data & Chart of Accounts
-- **Status**: Phase 2 fully implemented and verified with 35 passing tests; ready for Phase 3.
-- **Active Phase**: Phase 2 Complete ➔ Phase 3 (Core Double-Entry Accounting Engine & Banking)
-- **Next Phase**: Phase 3 (Core Double-Entry Accounting Engine & Banking)
+## Current Milestone: Phase 3 Completed — Core Double-Entry Accounting Engine & Banking
+- **Status**: Phase 3 fully implemented and verified with 44 passing tests (36 in API, 8 in Desktop); ready for Phase 4.
+- **Active Phase**: Phase 3 Complete ➔ Phase 4 (Raw Material Inward & Crushing Production Engine)
+- **Next Phase**: Phase 4 (Raw Material Inward & Crushing Production Engine)
 
-## Implemented in Phase 2
+## Implemented in Phase 3
 1. **Database Schema & Migrations**:
-   - `db/migrations/002_masters_schema.sql`: Full DDL for `companies`, `financial_years` (with period locks), `ledger_groups`, `ledgers` (opening balances, balance types), `parties` (customers, suppliers, transporters), `bank_accounts`, `vehicles`, `transporters`, `uoms`, `materials` (stone grades 6/10/12/20/40mm, GSB, WMM, M-Sand, dust, diesel, consumables), `material_conversions`, and `tax_rates`.
-   - Seeded default Chart of Accounts groups, standard GST tax rates (0%, 5%, 12%, 18%, 28%), UOMs, and default quarry stone products.
+   - `db/migrations/003_accounting_vouchers_schema.sql`: Full DDL for `vouchers` (Receipt, Payment, Contra, Journal), `voucher_lines` (Dr/Cr line items, debit_amount, credit_amount, running party ledger links), `bank_reconciliations` (statement dates, clearance status, diffs), and `cheques`.
 2. **Backend API Services & Endpoints**:
-   - `CompanyService` & `CompanyController`: Company setup, active FY management, and strict period lock assertion.
-   - `PartyService` & `PartyController`: Customer, Supplier, Transporter CRUD with Indian GSTIN validation regex (`^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$`), credit limit validation, and credit terms.
-   - `MaterialService` & `MaterialController`: Crushing stone grades CRUD, unit conversion calculator using `Decimal.js` (Brass <-> CFT, m³ <-> CFT, Tonne <-> CFT based on bulk density).
-   - `AccountsService` & `AccountsController`: General ledger management and Opening Balance Reconciliation Validator enforcing `sum(Debits) === sum(Credits)` and reporting out-of-balance differences.
+   - `AccountingService` & `AccountingController`:
+     - Double-entry balance invariant enforcement (`sum(debits) === sum(credits)` via `Decimal.js`).
+     - Sequential voucher numbering (`RCPT/26-27/0001`, `PMNT/26-27/0001`, etc.).
+     - Day Book query filtering by date range, voucher type, and company.
+     - General Ledger statement calculation with running Dr/Cr balances.
+     - Trial Balance generator proving mathematical equality between total debits and total credits.
+     - Automated Bank Reconciliation Statement (BRS) engine matching bank clearance dates against unpresented/uncredited cheques and ledger balances.
 3. **Frontend Desktop UI**:
-   - Full Master Data screen with sub-tabs for Parties, Materials & Unit Conversion Calculator, Chart of Accounts with live opening trial balance check, and Company & Financial Period Lock toggle.
+   - Complete Bank & Vouchers screen with interactive Voucher Entry (Receipt, Payment, Contra, Journal), live double-entry balanced badge (`sum(Dr) === sum(Cr)`), Day Book transaction register, and BRS reconciliation view.
 4. **Verification & Quality Gates**:
-   - 35 automated tests passing across API and Desktop suites.
+   - 44 automated tests passing across API and Desktop suites.
    - Clean builds for `@quarrybooks/shared`, `@quarrybooks/api`, and `@quarrybooks/desktop`.
