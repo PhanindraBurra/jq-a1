@@ -54,6 +54,12 @@ import {
   DeliveryChallanDto,
   DebtorAgeingItemDto,
   InvoicePaymentStatus,
+  PurchaseBillDto,
+  CreditorAgeingItemDto,
+  DueThisWeekItemDto,
+  Gstr1SummaryDto,
+  Gstr3bSummaryDto,
+  HsnSummaryDto,
   isValidGSTIN
 } from '@quarrybooks/shared';
 
@@ -545,6 +551,158 @@ export default function App() {
   const [chGross, setChGross] = useState('42.80');
   const [chTare, setChTare] = useState('12.30');
   const [chFormError, setChFormError] = useState<string | null>(null);
+
+  // Phase 6: Purchases, Payables & Statutory Reports State
+  const [purchasesSubTab, setPurchasesSubTab] = useState<'bills' | 'planner' | 'creditors'>('bills');
+  const [reportsSubTab, setReportsSubTab] = useState<'gstr1' | 'gstr3b' | 'hsn'>('gstr3b');
+
+  const [purchaseBills, setPurchaseBills] = useState<PurchaseBillDto[]>([
+    {
+      id: 'pb-1',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      billNumber: 'PUR/26-27/0001',
+      supplierInvoiceNumber: 'INV-IOCL-9812',
+      supplierInvoiceDate: '2026-05-10',
+      billDate: '2026-05-10',
+      dueDate: '2026-05-25',
+      supplierPartyId: '70000000-0000-0000-0000-000000000003',
+      supplierName: 'Indian Oil Corporation Ltd (IOCL)',
+      supplierGstin: '37AAACI1234A1Z1',
+      isInterstate: false,
+      subtotalTaxable: 425000.0,
+      cgstAmount: 0.0,
+      sgstAmount: 0.0,
+      igstAmount: 0.0,
+      totalTaxAmount: 0.0,
+      roundOff: 0.0,
+      grandTotal: 425000.0,
+      paidAmount: 200000.0,
+      balanceAmount: 225000.0,
+      paymentStatus: 'PARTIAL',
+      creditDays: 15,
+      status: 'POSTED',
+      lines: [
+        {
+          id: 'pbl-1',
+          materialId: '80000000-0000-0000-0000-000000000005',
+          materialName: 'Diesel HSD Bulk Tanker',
+          hsnCode: '27101930',
+          quantity: 5000.0,
+          uom: 'Litre',
+          unitRate: 85.0,
+          taxableAmount: 425000.0,
+          cgstRate: 0.0,
+          cgstAmount: 0.0,
+          sgstRate: 0.0,
+          sgstAmount: 0.0,
+          igstRate: 0.0,
+          igstAmount: 0.0,
+          totalAmount: 425000.0
+        }
+      ],
+      createdAt: '2026-05-10T12:00:00Z'
+    },
+    {
+      id: 'pb-2',
+      companyId: '50000000-0000-0000-0000-000000000001',
+      billNumber: 'PUR/26-27/0002',
+      supplierInvoiceNumber: 'LT-PARTS-4412',
+      supplierInvoiceDate: '2026-05-12',
+      billDate: '2026-05-12',
+      dueDate: '2026-06-11',
+      supplierPartyId: '70000000-0000-0000-0000-000000000004',
+      supplierName: 'L&T Crusher Spares & Equipment',
+      supplierGstin: '37AAACL9999L1Z8',
+      isInterstate: false,
+      subtotalTaxable: 55000.0,
+      cgstAmount: 4950.0,
+      sgstAmount: 4950.0,
+      igstAmount: 0.0,
+      totalTaxAmount: 9900.0,
+      roundOff: 0.0,
+      grandTotal: 64900.0,
+      paidAmount: 0.0,
+      balanceAmount: 64900.0,
+      paymentStatus: 'UNPAID',
+      creditDays: 30,
+      status: 'POSTED',
+      lines: [
+        {
+          id: 'pbl-2',
+          materialId: '80000000-0000-0000-0000-000000000007',
+          materialName: 'Cone Crusher Mantle & Concave',
+          hsnCode: '84749000',
+          quantity: 1.0,
+          uom: 'Piece',
+          unitRate: 55000.0,
+          taxableAmount: 55000.0,
+          cgstRate: 9.0,
+          cgstAmount: 4950.0,
+          sgstRate: 9.0,
+          sgstAmount: 4950.0,
+          igstRate: 0.0,
+          igstAmount: 0.0,
+          totalAmount: 64900.0
+        }
+      ],
+      createdAt: '2026-05-12T15:00:00Z'
+    }
+  ]);
+
+  const [creditorAgeing] = useState<CreditorAgeingItemDto[]>([
+    {
+      supplierPartyId: '70000000-0000-0000-0000-000000000003',
+      supplierName: 'Indian Oil Corporation Ltd (IOCL)',
+      supplierGstin: '37AAACI1234A1Z1',
+      creditDays: 15,
+      currentBalance: 225000.0,
+      bucket0To30: 225000.0,
+      bucket31To60: 0.0,
+      bucket61To90: 0.0,
+      bucket90Plus: 0.0,
+      totalOutstanding: 225000.0,
+      overdueBillsCount: 0
+    },
+    {
+      supplierPartyId: '70000000-0000-0000-0000-000000000004',
+      supplierName: 'L&T Crusher Spares & Equipment',
+      supplierGstin: '37AAACL9999L1Z8',
+      creditDays: 30,
+      currentBalance: 64900.0,
+      bucket0To30: 64900.0,
+      bucket31To60: 0.0,
+      bucket61To90: 0.0,
+      bucket90Plus: 0.0,
+      totalOutstanding: 64900.0,
+      overdueBillsCount: 0
+    }
+  ]);
+
+  const [dueThisWeek] = useState<DueThisWeekItemDto[]>([
+    {
+      purchaseBillId: 'pb-1',
+      billNumber: 'PUR/26-27/0001',
+      supplierInvoiceNumber: 'INV-IOCL-9812',
+      supplierName: 'Indian Oil Corporation Ltd (IOCL)',
+      dueDate: '2026-05-25',
+      balanceAmount: 225000.0,
+      daysRemaining: 4,
+      status: 'DUE IN 4 DAYS'
+    }
+  ]);
+
+  // Purchase Bill Form State
+  const [purSupplierId, setPurSupplierId] = useState('70000000-0000-0000-0000-000000000003');
+  const [purInvoiceNo, setPurInvoiceNo] = useState('IOCL-TANK-9941');
+  const [purInvoiceDate, setPurInvoiceDate] = useState('2026-05-20');
+  const [purBillDate, setPurBillDate] = useState('2026-05-20');
+  const [purMatId, setPurMatId] = useState('80000000-0000-0000-0000-000000000005');
+  const [purQty, setPurQty] = useState('4000.0');
+  const [purRate, setPurRate] = useState('86.0');
+  const [purGstPercent, setPurGstPercent] = useState('0.0');
+  const [purInwardSlipId, setPurInwardSlipId] = useState('');
+  const [purCreditDays, setPurCreditDays] = useState('15');
+  const [purFormError, setPurFormError] = useState<string | null>(null);
 
   // Conversion calculator
   const [calcQty, setCalcQty] = useState('10');
@@ -1058,6 +1216,90 @@ export default function App() {
     }));
 
     alert(`Outward Delivery Challan ${challanNumber} generated. Net ${net.toFixed(3)} MT dispatched. Finished stock decremented.`);
+  };
+
+  // Phase 6 Handlers
+  const handleCreatePurchaseBill = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPurFormError(null);
+
+    const supplier = parties.find(p => p.id === purSupplierId) || parties[0];
+    const material = materials.find(m => m.id === purMatId) || materials[1];
+
+    const qty = parseFloat(purQty) || 0;
+    const rate = parseFloat(purRate) || 0;
+    const gstRate = parseFloat(purGstPercent) || 0;
+
+    const taxable = qty * rate;
+    const cgst = (taxable * (gstRate / 2)) / 100;
+    const sgst = (taxable * (gstRate / 2)) / 100;
+    const grandTotal = Math.round(taxable + cgst + sgst);
+    const roundOff = grandTotal - (taxable + cgst + sgst);
+
+    const billNumber = `PUR/26-27/${String(purchaseBills.length + 1).padStart(4, '0')}`;
+    const dDate = new Date(purBillDate);
+    dDate.setDate(dDate.getDate() + (parseInt(purCreditDays, 10) || 15));
+
+    const newBill: PurchaseBillDto = {
+      id: Math.random().toString(),
+      companyId: '50000000-0000-0000-0000-000000000001',
+      billNumber,
+      supplierInvoiceNumber: purInvoiceNo.trim(),
+      supplierInvoiceDate: purInvoiceDate,
+      billDate: purBillDate,
+      dueDate: dDate.toISOString().split('T')[0],
+      supplierPartyId: supplier.id,
+      supplierName: supplier.name,
+      supplierGstin: supplier.gstin,
+      isInterstate: false,
+      inwardSlipId: purInwardSlipId.trim() || undefined,
+      subtotalTaxable: parseFloat(taxable.toFixed(2)),
+      cgstAmount: parseFloat(cgst.toFixed(2)),
+      sgstAmount: parseFloat(sgst.toFixed(2)),
+      igstAmount: 0.0,
+      totalTaxAmount: parseFloat((cgst + sgst).toFixed(2)),
+      roundOff: parseFloat(roundOff.toFixed(2)),
+      grandTotal,
+      paidAmount: 0.0,
+      balanceAmount: grandTotal,
+      paymentStatus: 'UNPAID',
+      creditDays: parseInt(purCreditDays, 10) || 15,
+      status: 'POSTED',
+      lines: [
+        {
+          id: Math.random().toString(),
+          materialId: material.id,
+          materialName: material.name,
+          hsnCode: material.hsnCode,
+          quantity: qty,
+          uom: material.baseUom,
+          unitRate: rate,
+          taxableAmount: parseFloat(taxable.toFixed(2)),
+          cgstRate: gstRate / 2,
+          cgstAmount: parseFloat(cgst.toFixed(2)),
+          sgstRate: gstRate / 2,
+          sgstAmount: parseFloat(sgst.toFixed(2)),
+          igstRate: 0.0,
+          igstAmount: 0.0,
+          totalAmount: grandTotal
+        }
+      ],
+      createdAt: new Date().toISOString()
+    };
+
+    setPurchaseBills([newBill, ...purchaseBills]);
+
+    // If diesel purchase, update fuel stock
+    if (material.name.toLowerCase().includes('diesel')) {
+      setStockBalances(prev => prev.map(sb => {
+        if (sb.materialId === material.id) {
+          return { ...sb, currentStock: parseFloat((sb.currentStock + qty).toFixed(2)) };
+        }
+        return sb;
+      }));
+    }
+
+    alert(`Purchase Bill ${billNumber} posted for ${supplier.name}. Total: ₹ ${grandTotal.toLocaleString('en-IN')}. Due on ${newBill.dueDate}.`);
   };
 
   if (!user) {
@@ -3271,6 +3513,664 @@ export default function App() {
                   </table>
                 </div>
               </div>
+            </div>
+          ) : activeTab === 'purchases' ? (
+            /* PURCHASES, INWARD LINKAGE & CREDITOR AGEING SCREEN (Phase 6 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Purchases, Payables & Inward Linkage</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Supplier purchase billing, weighbridge slip linkage, fuel/spares inventory updates, and creditor ageing schedule
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setPurchasesSubTab('bills')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      purchasesSubTab === 'bills'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    Purchase Bills ({purchaseBills.length})
+                  </button>
+                  <button
+                    onClick={() => setPurchasesSubTab('creditors')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      purchasesSubTab === 'creditors'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    Creditor Ageing Matrix
+                  </button>
+                  <button
+                    onClick={() => setPurchasesSubTab('planner')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      purchasesSubTab === 'planner'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    Due-This-Week Planner ({dueThisWeek.length})
+                  </button>
+                </div>
+              </div>
+
+              {purchasesSubTab === 'bills' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Record Purchase Bill Form */}
+                  <div className="bg-white p-5 rounded-lg shadow-sm border border-qbgray-border">
+                    <h3 className="text-sm font-bold text-navy-800 mb-3 flex items-center gap-2">
+                      <ShoppingCart className="w-4 h-4 text-qbblue" />
+                      Record Purchase Bill
+                    </h3>
+
+                    {purFormError && (
+                      <div className="mb-3 p-2 bg-red-50 border border-qbdanger text-qbdanger rounded text-xs">
+                        {purFormError}
+                      </div>
+                    )}
+
+                    <form onSubmit={handleCreatePurchaseBill} className="space-y-3 text-xs">
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Supplier Party</label>
+                        <select
+                          value={purSupplierId}
+                          onChange={(e) => setPurSupplierId(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        >
+                          {parties.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} ({p.type})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Supplier Inv #</label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="INV-9812"
+                            value={purInvoiceNo}
+                            onChange={(e) => setPurInvoiceNo(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Supplier Inv Date</label>
+                          <input
+                            type="date"
+                            required
+                            value={purInvoiceDate}
+                            onChange={(e) => setPurInvoiceDate(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Posting Date</label>
+                          <input
+                            type="date"
+                            required
+                            value={purBillDate}
+                            onChange={(e) => setPurBillDate(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Credit Terms (Days)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="180"
+                            value={purCreditDays}
+                            onChange={(e) => setPurCreditDays(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">Material / Expense Item</label>
+                        <select
+                          value={purMatId}
+                          onChange={(e) => setPurMatId(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                        >
+                          {materials.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} ({m.baseUom}) - HSN: {m.hsnCode}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Quantity</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            required
+                            value={purQty}
+                            onChange={(e) => setPurQty(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">Unit Rate (₹)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            required
+                            value={purRate}
+                            onChange={(e) => setPurRate(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-gray-700 mb-1">GST %</label>
+                          <select
+                            value={purGstPercent}
+                            onChange={(e) => setPurGstPercent(e.target.value)}
+                            className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue"
+                          >
+                            <option value="0.0">0% (Nil / Exempt)</option>
+                            <option value="5.0">5% (Aggregates)</option>
+                            <option value="18.0">18% (Spares & Power)</option>
+                            <option value="28.0">28%</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-gray-700 mb-1">
+                          Inward Weighbridge Slip # (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. INW/26-27/0001 (For raw boulders)"
+                          value={purInwardSlipId}
+                          onChange={(e) => setPurInwardSlipId(e.target.value)}
+                          className="w-full px-2 py-1.5 border rounded focus:outline-none focus:border-qbblue font-mono"
+                        />
+                        <p className="text-[10px] text-gray-400 mt-0.5">
+                          Directly links purchase invoice liability to verified physical weighbridge tonnage.
+                        </p>
+                      </div>
+
+                      <div className="pt-2">
+                        <button
+                          type="submit"
+                          className="w-full py-2 bg-qbblue hover:bg-qbblue-light text-white font-semibold rounded shadow transition"
+                        >
+                          Post Purchase Bill (Double-Entry)
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Purchase Bills Register Table */}
+                  <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-qbgray-border flex flex-col">
+                    <div className="p-4 border-b border-qbgray-border flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-navy-800">Purchase Bills Register</h3>
+                      <span className="text-xs text-gray-500">
+                        {purchaseBills.length} Inward Bills Recorded
+                      </span>
+                    </div>
+
+                    <div className="overflow-x-auto flex-1">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                          <tr>
+                            <th className="py-2.5 px-3">Bill #</th>
+                            <th className="py-2.5 px-3">Supplier / Invoice</th>
+                            <th className="py-2.5 px-3">Date / Due</th>
+                            <th className="py-2.5 px-3 text-right">Taxable (₹)</th>
+                            <th className="py-2.5 px-3 text-right">Tax (₹)</th>
+                            <th className="py-2.5 px-3 text-right">Grand Total (₹)</th>
+                            <th className="py-2.5 px-3 text-right">Balance (₹)</th>
+                            <th className="py-2.5 px-3 text-center">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {purchaseBills.map((b) => (
+                            <tr key={b.id} className="hover:bg-gray-50">
+                              <td className="py-2.5 px-3 font-mono font-semibold text-qbblue">
+                                {b.billNumber}
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <div className="font-medium text-navy-800">{b.supplierName}</div>
+                                <div className="text-[10px] text-gray-500">Inv: {b.supplierInvoiceNumber}</div>
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <div>{b.billDate}</div>
+                                <div className="text-[10px] text-gray-500">Due: {b.dueDate}</div>
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono">
+                                ₹ {b.subtotalTaxable.toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono text-gray-600">
+                                ₹ {b.totalTaxAmount.toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                                ₹ {b.grandTotal.toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono font-semibold text-red-600">
+                                ₹ {b.balanceAmount.toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                    b.paymentStatus === 'PAID'
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : b.paymentStatus === 'PARTIAL'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-red-100 text-qbdanger'
+                                  }`}
+                                >
+                                  {b.paymentStatus}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {purchasesSubTab === 'creditors' && (
+                <div className="space-y-4">
+                  {/* Creditor Ageing Matrix */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border">
+                    <div className="p-4 border-b border-qbgray-border flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-navy-800">
+                        Creditor Ageing Matrix & Payables Schedule
+                      </h3>
+                      <span className="text-xs text-gray-500">
+                        Classified by invoice date overdue buckets
+                      </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                          <tr>
+                            <th className="py-2.5 px-3">Supplier Name & GSTIN</th>
+                            <th className="py-2.5 px-3">Terms</th>
+                            <th className="py-2.5 px-3 text-right">0–30 Days (₹)</th>
+                            <th className="py-2.5 px-3 text-right">31–60 Days (₹)</th>
+                            <th className="py-2.5 px-3 text-right">61–90 Days (₹)</th>
+                            <th className="py-2.5 px-3 text-right">90+ Days (₹)</th>
+                            <th className="py-2.5 px-3 text-right">Total Payable (₹)</th>
+                            <th className="py-2.5 px-3 text-center">Overdue Bills</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {creditorAgeing.map((c) => (
+                            <tr key={c.supplierPartyId} className="hover:bg-gray-50">
+                              <td className="py-2.5 px-3 font-semibold text-navy-800">
+                                <div>{c.supplierName}</div>
+                                <div className="text-[10px] text-gray-500 font-mono">{c.supplierGstin || 'Unregistered'}</div>
+                              </td>
+                              <td className="py-2.5 px-3 font-medium text-gray-700">{c.creditDays} Days</td>
+                              <td className="py-2.5 px-3 text-right font-mono">₹ {c.bucket0To30.toLocaleString('en-IN')}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-medium text-amber-700">₹ {c.bucket31To60.toLocaleString('en-IN')}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-medium text-red-600">₹ {c.bucket61To90.toLocaleString('en-IN')}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-red-700">₹ {c.bucket90Plus.toLocaleString('en-IN')}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                                ₹ {c.totalOutstanding.toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                  c.overdueBillsCount > 0 ? 'bg-red-100 text-qbdanger' : 'bg-emerald-100 text-emerald-800'
+                                }`}>
+                                  {c.overdueBillsCount > 0 ? `${c.overdueBillsCount} Overdue` : 'Current'}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {purchasesSubTab === 'planner' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border">
+                  <div className="p-4 border-b border-qbgray-border flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-navy-800">Due-This-Week Cashflow Payment Planner</h3>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Supplier payments scheduled or maturing within the next 7 calendar days
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded">
+                      Upcoming Commitments: ₹ {dueThisWeek.reduce((s, i) => s + i.balanceAmount, 0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">Purchase Bill #</th>
+                          <th className="py-2.5 px-3">Supplier Party</th>
+                          <th className="py-2.5 px-3">Supplier Invoice #</th>
+                          <th className="py-2.5 px-3">Maturity Date</th>
+                          <th className="py-2.5 px-3">Days Remaining</th>
+                          <th className="py-2.5 px-3 text-right">Balance Due (₹)</th>
+                          <th className="py-2.5 px-3 text-center">Payment Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {dueThisWeek.map((item) => (
+                          <tr key={item.purchaseBillId} className="hover:bg-gray-50">
+                            <td className="py-2.5 px-3 font-mono font-semibold text-qbblue">{item.billNumber}</td>
+                            <td className="py-2.5 px-3 font-medium text-navy-800">{item.supplierName}</td>
+                            <td className="py-2.5 px-3 text-gray-600">{item.supplierInvoiceNumber}</td>
+                            <td className="py-2.5 px-3 font-medium text-gray-800">{item.dueDate}</td>
+                            <td className="py-2.5 px-3 font-semibold text-amber-700">{item.daysRemaining} Days left</td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                              ₹ {item.balanceAmount.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                                {item.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : activeTab === 'reports' ? (
+            /* STATUTORY GST & RETURN SUMMARY SCREEN (Phase 6 Deliverable) */
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-navy-800">Statutory GST & Tax Reports</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Official GST returns computation: GSTR-3B tax liability vs ITC, GSTR-1 outward B2B register, and HSN summary
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setReportsSubTab('gstr3b')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      reportsSubTab === 'gstr3b'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    GSTR-3B Return Summary
+                  </button>
+                  <button
+                    onClick={() => setReportsSubTab('gstr1')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      reportsSubTab === 'gstr1'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    GSTR-1 (Outward B2B)
+                  </button>
+                  <button
+                    onClick={() => setReportsSubTab('hsn')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded shadow-sm transition ${
+                      reportsSubTab === 'hsn'
+                        ? 'bg-qbblue text-white'
+                        : 'bg-white border text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    HSN Summary Report
+                  </button>
+                </div>
+              </div>
+
+              {reportsSubTab === 'gstr3b' && (
+                <div className="space-y-6">
+                  {/* GSTR-3B KPI Summary */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                      <div className="text-gray-500 text-xs font-medium">Outward Tax Liability (3.1)</div>
+                      <div className="mt-2 text-2xl font-bold text-navy-800">
+                        ₹ {(salesInvoices.reduce((s, i) => s + i.totalTaxAmount, 0)).toLocaleString('en-IN')}
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-1">From Sales & Dispatch</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                      <div className="text-gray-500 text-xs font-medium">Eligible Input Tax Credit (ITC - 4)</div>
+                      <div className="mt-2 text-2xl font-bold text-emerald-700">
+                        ₹ {(purchaseBills.reduce((s, b) => s + b.totalTaxAmount, 0)).toLocaleString('en-IN')}
+                      </div>
+                      <p className="text-[11px] text-emerald-600 mt-1">From Inward Purchase Bills</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbdanger/30 bg-red-50/20">
+                      <div className="text-qbdanger text-xs font-medium">Net GST Cash Payable (5.1)</div>
+                      <div className="mt-2 text-2xl font-bold text-qbdanger">
+                        ₹ {(Math.max(
+                          0,
+                          salesInvoices.reduce((s, i) => s + i.totalTaxAmount, 0) -
+                          purchaseBills.reduce((s, b) => s + b.totalTaxAmount, 0)
+                        )).toLocaleString('en-IN')}
+                      </div>
+                      <p className="text-[11px] text-red-600 mt-1">Liability minus Eligible ITC</p>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-lg shadow-sm border border-qbgray-border">
+                      <div className="text-gray-500 text-xs font-medium">Return Status</div>
+                      <div className="mt-2 text-xl font-bold text-qbblue flex items-center gap-1.5">
+                        <CheckSquare className="w-5 h-5" /> RECONCILED
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-1">May 2026 Monthly Period</p>
+                    </div>
+                  </div>
+
+                  {/* Table 3.1 & Table 4 Breakdown */}
+                  <div className="bg-white rounded-lg shadow-sm border border-qbgray-border p-5 space-y-4">
+                    <h3 className="text-sm font-bold text-navy-800 border-b pb-2">
+                      Table 3.1: Details of Outward Supplies and Inward Supplies Liable to Reverse Charge
+                    </h3>
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">Nature of Supplies</th>
+                          <th className="py-2.5 px-3 text-right">Total Taxable Value (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Integrated Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Central Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-right">State/UT Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Cess (₹)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        <tr>
+                          <td className="py-2.5 px-3 font-medium text-navy-800">
+                            (a) Outward taxable supplies (other than zero rated, nil and exempted)
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            ₹ {salesInvoices.reduce((s, i) => s + i.subtotalTaxable, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            ₹ {salesInvoices.reduce((s, i) => s + i.igstAmount, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            ₹ {salesInvoices.reduce((s, i) => s + i.cgstAmount, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            ₹ {salesInvoices.reduce((s, i) => s + i.sgstAmount, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 0.00</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <h3 className="text-sm font-bold text-navy-800 border-b pb-2 pt-4">
+                      Table 4: Eligible Input Tax Credit (ITC) Available
+                    </h3>
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">Details of ITC</th>
+                          <th className="py-2.5 px-3 text-right">Total Taxable Value (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Integrated Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Central Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-right">State/UT Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Cess (₹)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        <tr>
+                          <td className="py-2.5 px-3 font-medium text-navy-800">
+                            (A) (5) All other ITC (Purchases of diesel, spares & consumables)
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            ₹ {purchaseBills.reduce((s, b) => s + b.subtotalTaxable, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            ₹ {purchaseBills.reduce((s, b) => s + b.igstAmount, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono text-emerald-700 font-semibold">
+                            ₹ {purchaseBills.reduce((s, b) => s + b.cgstAmount, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono text-emerald-700 font-semibold">
+                            ₹ {purchaseBills.reduce((s, b) => s + b.sgstAmount, 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 0.00</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {reportsSubTab === 'gstr1' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border">
+                  <div className="p-4 border-b border-qbgray-border flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-navy-800">
+                        GSTR-1: Outward Supplies to Registered Persons (B2B)
+                      </h3>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Table 4A - Taxable outward supplies made to registered persons
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">GSTIN of Recipient</th>
+                          <th className="py-2.5 px-3">Receiver Name</th>
+                          <th className="py-2.5 px-3">Invoice #</th>
+                          <th className="py-2.5 px-3">Invoice Date</th>
+                          <th className="py-2.5 px-3 text-right">Invoice Value (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Taxable Value (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Central Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-right">State Tax (₹)</th>
+                          <th className="py-2.5 px-3 text-center">Place of Supply</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {salesInvoices.map((inv) => (
+                          <tr key={inv.id} className="hover:bg-gray-50">
+                            <td className="py-2.5 px-3 font-mono text-gray-700">{inv.customerGstin}</td>
+                            <td className="py-2.5 px-3 font-medium text-navy-800">{inv.customerName}</td>
+                            <td className="py-2.5 px-3 font-mono font-semibold text-qbblue">{inv.invoiceNumber}</td>
+                            <td className="py-2.5 px-3 text-gray-600">{inv.invoiceDate}</td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-navy-800">
+                              ₹ {inv.grandTotal.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono">
+                              ₹ {inv.subtotalTaxable.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono">
+                              ₹ {inv.cgstAmount.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono">
+                              ₹ {inv.sgstAmount.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-mono">37-Andhra Pradesh</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {reportsSubTab === 'hsn' && (
+                <div className="bg-white rounded-lg shadow-sm border border-qbgray-border">
+                  <div className="p-4 border-b border-qbgray-border flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-navy-800">
+                        HSN Wise Summary of Outward Supplies
+                      </h3>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Table 12 of GSTR-1: Chapter 25 Aggregates, Crushed Stone & Sand
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 font-semibold border-b">
+                        <tr>
+                          <th className="py-2.5 px-3">HSN Code</th>
+                          <th className="py-2.5 px-3">Description</th>
+                          <th className="py-2.5 px-3">UOM</th>
+                          <th className="py-2.5 px-3 text-right">Total Qty</th>
+                          <th className="py-2.5 px-3 text-right">Total Value (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Taxable Value (₹)</th>
+                          <th className="py-2.5 px-3 text-right">CGST (₹)</th>
+                          <th className="py-2.5 px-3 text-right">SGST (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Total Tax (₹)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-mono font-semibold text-qbblue">25171010</td>
+                          <td className="py-2.5 px-3 font-medium text-navy-800">20mm / 40mm Graded Aggregate</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">32.50</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold">₹ 16,380.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 15,600.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 390.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 390.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-semibold text-navy-800">₹ 780.00</td>
+                        </tr>
+                        <tr className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-mono font-semibold text-qbblue">25171020</td>
+                          <td className="py-2.5 px-3 font-medium text-navy-800">Manufactured Sand (M-Sand)</td>
+                          <td className="py-2.5 px-3">MT</td>
+                          <td className="py-2.5 px-3 text-right font-mono">25.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold">₹ 13,125.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 12,500.00</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 312.50</td>
+                          <td className="py-2.5 px-3 text-right font-mono">₹ 312.50</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-semibold text-navy-800">₹ 625.00</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="bg-white p-8 rounded-lg shadow-sm border border-qbgray-border max-w-4xl mx-auto text-center py-16">

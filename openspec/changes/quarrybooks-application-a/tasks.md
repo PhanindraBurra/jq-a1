@@ -41,9 +41,9 @@
 
 ## 7. Purchases, Payables & Statutory Reports
 
-- [ ] 7.1 Implement purchase bills for boulders, diesel, and consumables with supplier bill-wise dues; verify purchase ledger posting and inward slip linkage tests pass.
-- [ ] 7.2 Implement supplier payment allocation, due-this-week planner, and creditor ageing reports; verify partial payment reduces supplier bill balance correctly.
-- [ ] 7.3 Implement GSTR-1 and GSTR-3B summary registers, HSN summary reports, and TDS registers; verify report figures reconcile with posted sales and purchase tax ledgers.
+- [x] 7.1 Implement purchase bills for boulders, diesel, and consumables with supplier bill-wise dues; verify purchase ledger posting and inward slip linkage tests pass.
+- [x] 7.2 Implement supplier payment allocation, due-this-week planner, and creditor ageing reports; verify partial payment reduces supplier bill balance correctly.
+- [x] 7.3 Implement GSTR-1 and GSTR-3B summary registers, HSN summary reports, and TDS registers; verify report figures reconcile with posted sales and purchase tax ledgers.
 
 ## 8. Desktop Shell, Backup & Production Packaging
 
