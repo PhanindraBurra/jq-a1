@@ -7,6 +7,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   prefixText?: string;
   suffixText?: string;
   tabular?: boolean;
+  children?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
@@ -19,6 +20,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
   className = '',
   id,
   required,
+  children,
   ...props
 }, ref) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
@@ -36,6 +38,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
           <span className="px-2.5 py-1.5 bg-gray-50 border-r border-qbgray-border text-xs text-qbgray-muted font-medium select-none">
             {prefixText}
           </span>
+        )}
+
+        {children && (
+          <div className="pl-2.5 flex items-center pointer-events-none text-gray-400 shrink-0">
+            {children}
+          </div>
         )}
 
         <input

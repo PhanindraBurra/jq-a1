@@ -1019,14 +1019,15 @@ export const VehicleView: React.FC = () => {
                 <option value="CANCELLED">Cancelled</option>
               </Select>
 
-              <Input
-                placeholder="Search vehicle or driver..."
-                value={tripSearch}
-                onChange={e => setTripSearch(e.target.value)}
-                className="w-56 text-xs"
-              >
-                <Search className="w-4 h-4 text-gray-400" />
-              </Input>
+              <div className="relative flex items-center">
+                <Search className="w-4 h-4 text-gray-400 absolute left-2.5 pointer-events-none" />
+                <Input
+                  placeholder="Search vehicle or driver..."
+                  value={tripSearch}
+                  onChange={e => setTripSearch(e.target.value)}
+                  className="w-56 text-xs pl-8"
+                />
+              </div>
             </div>
           </div>
 

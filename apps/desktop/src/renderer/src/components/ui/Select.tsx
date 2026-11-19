@@ -8,8 +8,9 @@ export interface SelectOption {
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
-  options: SelectOption[];
+  options?: SelectOption[];
   placeholder?: string;
+  children?: React.ReactNode;
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({
@@ -20,6 +21,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({
   className = '',
   id,
   required,
+  children,
   ...props
 }, ref) => {
   const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
@@ -41,11 +43,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({
           {...props}
         >
           {placeholder && <option value="">{placeholder}</option>}
-          {options.map((opt) => (
+          {options && options.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>
           ))}
+          {children}
         </select>
       </div>
 
