@@ -47,8 +47,8 @@ async function bootstrap() {
   // Security: Global Exception Filter to prevent internal error leakage
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  await app.listen(port);
-  logger.log(`QuarryBooks Application A API listening on port ${port} with prefix /${apiPrefix}`);
+  await app.listen(port, '0.0.0.0');
+  logger.log(`QuarryBooks Application A API listening on 0.0.0.0:${port} with prefix /${apiPrefix}`);
 }
 
 bootstrap();

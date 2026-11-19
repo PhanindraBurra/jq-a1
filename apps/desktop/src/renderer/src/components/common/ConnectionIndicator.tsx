@@ -37,13 +37,16 @@ export const ConnectionIndicator: React.FC<ConnectionIndicatorProps> = ({
 
   return (
     <div className="flex items-center gap-2 select-none">
-      <div
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
+      <button
+        type="button"
+        onClick={checkHealth}
+        disabled={isChecking}
+        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer hover:shadow-sm ${
           isOnline
-            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            : 'bg-red-50 text-red-700 border-red-200 animate-pulse'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+            : 'bg-red-50 text-red-700 border-red-200 animate-pulse hover:bg-red-100'
         }`}
-        title={`Last probed: ${lastChecked.toLocaleTimeString()}`}
+        title={`Status: ${isOnline ? 'Connected' : 'Disconnected'} (Last probed: ${lastChecked.toLocaleTimeString()}). Click to re-test.`}
       >
         {isOnline ? (
           <>
@@ -58,12 +61,12 @@ export const ConnectionIndicator: React.FC<ConnectionIndicatorProps> = ({
             <span className="hidden sm:inline">Server Disconnected</span>
           </>
         )}
-      </div>
+      </button>
 
       <button
         onClick={checkHealth}
         disabled={isChecking}
-        className="p-1 rounded text-gray-400 hover:text-navy-800 hover:bg-gray-100 transition disabled:opacity-50"
+        className="p-1 rounded text-gray-400 hover:text-navy-800 hover:bg-gray-100 transition disabled:opacity-50 cursor-pointer"
         title="Check server connection"
       >
         <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />

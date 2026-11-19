@@ -9,3 +9,4 @@ export * from './Tabs';
 export * from './Skeleton';
 export * from './KpiCard';
 export * from './ChartPanel';
+export * from './Toast';

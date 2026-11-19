@@ -7,6 +7,8 @@ import { Header } from './components/common/Header';
 import { LoginView } from './components/common/LoginView';
 import { OverdueModal } from './components/common/OverdueModal';
 
+import { ToastProvider } from './components/ui';
+
 // Modular Workspace Views
 import { DashboardView } from './modules/dashboard/DashboardView';
 import { MastersView } from './modules/masters/MastersView';
@@ -103,7 +105,9 @@ const MainShell: React.FC = () => {
         {/* Dynamic Module Body */}
         <main className="flex-1 overflow-y-auto p-6 bg-qbgray-bg">
           <div className="max-w-7xl mx-auto">
-            {renderActiveModule()}
+            <ErrorBoundary key={activeTab} fallbackTitle={`${MODULE_NAMES[activeTab] || 'Workspace'} View Error`}>
+              {renderActiveModule()}
+            </ErrorBoundary>
           </div>
         </main>
       </div>
@@ -124,7 +128,9 @@ export const App: React.FC = () => {
     <ErrorBoundary>
       <AuthProvider>
         <CompanyProvider>
-          <MainShell />
+          <ToastProvider>
+            <MainShell />
+          </ToastProvider>
         </CompanyProvider>
       </AuthProvider>
     </ErrorBoundary>

@@ -91,13 +91,21 @@ class ApiClient {
       defaultHeaders['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(url, {
-      ...customConfig,
-      headers: {
-        ...defaultHeaders,
-        ...(headers as Record<string, string>)
-      }
-    });
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...customConfig,
+        headers: {
+          ...defaultHeaders,
+          ...(headers as Record<string, string>)
+        }
+      });
+    } catch (networkErr: any) {
+      throw new ApiError(
+        0,
+        `LAN Server Connection Failed (${this.baseUrl}): Please ensure QuarryBooks API is started.`
+      );
+    }
 
     if (!response.ok) {
       let errorMessage = `HTTP ${response.status} ${response.statusText}`;
