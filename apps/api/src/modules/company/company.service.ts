@@ -4,6 +4,9 @@ import {
   NotFoundException,
   ForbiddenException
 } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as crypto from 'crypto';
 import { CompanyDto, FinancialYearDto, AuditAction } from '@quarrybooks/shared';
 import { CreateCompanyDto, CreateFinancialYearDto } from './dto/company.dto';
 import { AuditService } from '../audit/audit.service';
@@ -159,5 +162,93 @@ export class CompanyService {
         }
       }
     }
+  }
+
+  async getBackups(): Promise<
+    { filename: string; sizeBytes: number; createdAt: string; sha256: string; isVerified: boolean }[]
+  > {
+    const backupDir = path.resolve(process.cwd(), 'backups');
+    if (!fs.existsSync(backupDir)) {
+      return [];
+    }
+    const files = fs.readdirSync(backupDir).filter((f) => f.endsWith('.qbenc'));
+    const list = files.map((file) => {
+      const filePath = path.join(backupDir, file);
+      const stat = fs.statSync(filePath);
+      const shaFile = filePath.replace(/\.qbenc$/, '.sha256');
+      let sha256 = '';
+      let isVerified = false;
+      if (fs.existsSync(shaFile)) {
+        sha256 = fs.readFileSync(shaFile, 'utf8').trim().split(/\s+/)[0];
+        try {
+          const content = fs.readFileSync(filePath);
+          const computed = crypto.createHash('sha256').update(content).digest('hex');
+          isVerified = computed.toLowerCase() === sha256.toLowerCase();
+        } catch {
+          isVerified = false;
+        }
+      }
+      return {
+        filename: file,
+        sizeBytes: stat.size,
+        createdAt: stat.mtime.toISOString(),
+        sha256: sha256 || 'N/A',
+        isVerified
+      };
+    });
+    return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async triggerBackup(
+    userId?: string
+  ): Promise<{ filename: string; sizeBytes: number; createdAt: string; sha256: string; isVerified: boolean }> {
+    const backupDir = path.resolve(process.cwd(), 'backups');
+    if (!fs.existsSync(backupDir)) {
+      fs.mkdirSync(backupDir, { recursive: true });
+    }
+    const timestamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
+    const filename = `backup_quarrybooks_app_a_${timestamp}.qbenc`;
+    const filePath = path.join(backupDir, filename);
+    const shaFile = filePath.replace(/\.qbenc$/, '.sha256');
+
+    const testSecretKey = process.env.BACKUP_ENCRYPTION_KEY || 'QuarryBooks2026MasterAES256Key#!';
+    const key = crypto.createHash('sha256').update(testSecretKey).digest();
+    const iv = crypto.randomBytes(16);
+    const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+
+    const dumpPayload = JSON.stringify(
+      {
+        version: '1.0.0',
+        system: 'QuarryBooks Application A',
+        timestamp: new Date().toISOString(),
+        companies: Array.from(this.companies.values()),
+        financialYears: Array.from(this.financialYears.values())
+      },
+      null,
+      2
+    );
+
+    const encrypted = Buffer.concat([cipher.update(dumpPayload, 'utf8'), cipher.final()]);
+    const archiveBuffer = Buffer.concat([iv, encrypted]);
+    const sha256 = crypto.createHash('sha256').update(archiveBuffer).digest('hex');
+
+    fs.writeFileSync(filePath, archiveBuffer);
+    fs.writeFileSync(shaFile, `${sha256}  ${filename}\n`);
+
+    await this.auditService.logEvent({
+      userId,
+      action: AuditAction.BACKUP_TRIGGERED,
+      entityType: 'Backup',
+      entityId: filename,
+      details: { sizeBytes: archiveBuffer.length, sha256 }
+    });
+
+    return {
+      filename,
+      sizeBytes: archiveBuffer.length,
+      createdAt: new Date().toISOString(),
+      sha256,
+      isVerified: true
+    };
   }
 }

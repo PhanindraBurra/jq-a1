@@ -214,6 +214,19 @@ export class AuthService {
     return null;
   }
 
+  getAllUsers(): Omit<InternalUser, 'passwordHash'>[] {
+    return Array.from(this.users.values()).map(u => ({
+      id: u.id,
+      username: u.username,
+      fullName: u.fullName,
+      roles: u.roles,
+      permissions: u.permissions,
+      isActive: u.isActive,
+      failedAttempts: u.failedAttempts,
+      lockedUntil: u.lockedUntil
+    }));
+  }
+
   // Helper for testing
   getUser(username: string): InternalUser | undefined {
     return this.users.get(username.toLowerCase());

@@ -1,0 +1,150 @@
+import React from 'react';
+import {
+  LayoutDashboard,
+  Building2,
+  ShoppingCart,
+  Factory,
+  Receipt,
+  Boxes,
+  BookOpen,
+  AlertCircle,
+  FileText,
+  Shield,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Pickaxe
+} from 'lucide-react';
+import { UserProfileDto } from '@quarrybooks/shared';
+
+export interface NavItem {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'masters', label: 'Masters', icon: Building2 },
+  { id: 'purchases', label: 'Purchases & Inward', icon: ShoppingCart },
+  { id: 'production', label: 'Crushing Production', icon: Factory },
+  { id: 'sales', label: 'Sales & Dispatch', icon: Receipt },
+  { id: 'inventory', label: 'Inventory & Stock', icon: Boxes },
+  { id: 'accounts', label: 'Bank & Vouchers', icon: BookOpen },
+  { id: 'outstanding', label: 'Outstanding (Ageing)', icon: AlertCircle },
+  { id: 'reports', label: 'GST & Reports', icon: FileText },
+  { id: 'admin', label: 'Administration', icon: Shield }
+];
+
+export interface SidebarProps {
+  activeTab: string;
+  onSelectTab: (tabId: string) => void;
+  user: UserProfileDto | null;
+  onLogout: () => void;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  activeTab,
+  onSelectTab,
+  user,
+  onLogout,
+  isCollapsed,
+  onToggleCollapse
+}) => {
+  return (
+    <aside
+      className={`${
+        isCollapsed ? 'w-16' : 'w-64'
+      } bg-[#1A1A1A] text-white flex flex-col shrink-0 select-none border-r border-[#2A2A2A] transition-all duration-200 z-20 shadow-xl`}
+    >
+      {/* Brand Header */}
+      <div className="h-14 px-3.5 border-b border-[#2A2A2A] flex items-center justify-between bg-[#141414]">
+        <div className="flex items-center gap-2.5 overflow-hidden">
+          <div className="p-2 bg-gold rounded-lg shadow-md shrink-0 flex items-center justify-center">
+            <Pickaxe className="w-4 h-4 text-charcoal-950 stroke-[2.5]" />
+          </div>
+          {!isCollapsed && (
+            <div className="truncate">
+              <h1 className="font-extrabold text-sm tracking-wide text-white leading-tight font-sans">
+                Quarry<span className="text-gold">Books</span>
+              </h1>
+              <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">
+                Official ERP • App A
+              </p>
+            </div>
+          )}
+        </div>
+        <button
+          onClick={onToggleCollapse}
+          className="p-1 rounded text-gray-400 hover:text-white hover:bg-[#303030] transition shrink-0"
+          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {/* Navigation Links */}
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => onSelectTab(item.id)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-xs font-medium transition duration-150 ${
+                isActive
+                  ? 'bg-[#404040] text-white font-bold border-l-4 border-gold shadow-sm'
+                  : 'text-gray-300 hover:bg-[#303030] hover:text-white border-l-4 border-transparent'
+              } ${isCollapsed ? 'justify-center px-0 border-l-0' : ''}`}
+              title={isCollapsed ? item.label : undefined}
+            >
+              <Icon
+                className={`w-4 h-4 shrink-0 ${
+                  isActive ? 'text-gold' : 'text-gray-400'
+                }`}
+              />
+              {!isCollapsed && <span className="truncate">{item.label}</span>}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Industrial Unit Identifier & User Footer */}
+      <div className="p-3 border-t border-[#2A2A2A] bg-[#141414] flex items-center justify-between">
+        {!isCollapsed ? (
+          <div className="flex items-center gap-2.5 truncate">
+            <div className="w-7 h-7 rounded-full bg-charcoal-700 border border-gold/40 text-gold flex items-center justify-center text-xs font-bold shrink-0">
+              {user?.fullName?.charAt(0) || 'U'}
+            </div>
+            <div className="truncate">
+              <p className="text-xs font-semibold text-white truncate leading-tight">
+                {user?.fullName || 'Operator'}
+              </p>
+              <p className="text-[10px] text-gray-400 font-mono truncate">
+                {user?.roles[0] || 'User'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="w-7 h-7 mx-auto rounded-full bg-charcoal-700 text-gold flex items-center justify-center text-xs font-bold">
+            {user?.fullName?.charAt(0) || 'U'}
+          </div>
+        )}
+
+        {!isCollapsed && (
+          <button
+            onClick={onLogout}
+            title="Log Out of Official Books"
+            className="p-1.5 hover:bg-[#303030] text-gray-400 hover:text-red-400 rounded transition"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    </aside>
+  );
+};
+export default Sidebar;

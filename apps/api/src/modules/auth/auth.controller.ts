@@ -13,11 +13,20 @@ import { AuthService } from './auth.service';
 import { LoginRequestDto } from './dto/login.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { UserProfileDto, AuthResponseDto } from '@quarrybooks/shared';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { UserProfileDto, AuthResponseDto, RoleName } from '@quarrybooks/shared';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Get('users')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.SUPER_ADMIN)
+  async getUsers() {
+    return this.authService.getAllUsers();
+  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)

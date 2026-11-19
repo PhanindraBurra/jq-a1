@@ -2,6 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+:root {
+  --qb-sidebar: #1A1A1A;
+  --qb-sidebar-hover: #303030;
+  --qb-sidebar-active: #404040;
+  --qb-primary: #F5B400;
+  --qb-primary-hover: #D99E00;
+  --qb-workspace: #F5F5F5;
+  --qb-surface: #FFFFFF;
+  --qb-border: #E6E6E6;
+  --qb-text-primary: #1A1A1A;
+  --qb-text-secondary: #64748B;
+  --qb-earth-brown: #8D6E63;
+  --qb-taupe: #A1887F;
+  --qb-success: #15803D;
+  --qb-danger: #DC2626;
+  --qb-warning: #D97706;
+}
+
+@layer base {
+  body {
+    @apply bg-qbgray-bg text-qbgray-text font-sans antialiased select-none;
+    background-color: var(--qb-workspace);
+    color: var(--qb-text-primary);
+  }
+}
+
+@layer utilities {
+  .font-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  
+  /* Gold glowing subtle focus */
+  .focus-gold {
+    @apply focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold;
+  }
+}
+
+/* Custom desktop scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EAEAEA;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C4C4C4;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A0A0A0;
 }

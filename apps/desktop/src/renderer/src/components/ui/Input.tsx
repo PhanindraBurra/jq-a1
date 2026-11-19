@@ -1,0 +1,67 @@
+import React from 'react';
+
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+  error?: string;
+  helperText?: string;
+  prefixText?: string;
+  suffixText?: string;
+  tabular?: boolean;
+}
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
+  label,
+  error,
+  helperText,
+  prefixText,
+  suffixText,
+  tabular = false,
+  className = '',
+  id,
+  required,
+  ...props
+}, ref) => {
+  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+
+  return (
+    <div className="w-full space-y-1">
+      {label && (
+        <label htmlFor={inputId} className="block text-xs font-semibold text-qbgray-text">
+          {label} {required && <span className="text-qbdanger">*</span>}
+        </label>
+      )}
+
+      <div className="relative flex items-center rounded border border-qbgray-border bg-white shadow-sm focus-within:border-qbblue focus-within:ring-1 focus-within:ring-qbblue overflow-hidden">
+        {prefixText && (
+          <span className="px-2.5 py-1.5 bg-gray-50 border-r border-qbgray-border text-xs text-qbgray-muted font-medium select-none">
+            {prefixText}
+          </span>
+        )}
+
+        <input
+          id={inputId}
+          ref={ref}
+          className={`w-full px-2.5 py-1.5 text-xs text-qbgray-text placeholder-gray-400 bg-transparent focus:outline-none disabled:bg-gray-50 disabled:text-gray-400 ${
+            tabular ? 'font-tabular' : ''
+          } ${className}`}
+          required={required}
+          {...props}
+        />
+
+        {suffixText && (
+          <span className="px-2.5 py-1.5 bg-gray-50 border-l border-qbgray-border text-xs text-qbgray-muted font-medium select-none">
+            {suffixText}
+          </span>
+        )}
+      </div>
+
+      {error ? (
+        <p className="text-[11px] text-qbdanger font-medium">{error}</p>
+      ) : helperText ? (
+        <p className="text-[11px] text-qbgray-muted">{helperText}</p>
+      ) : null}
+    </div>
+  );
+});
+
+Input.displayName = 'Input';

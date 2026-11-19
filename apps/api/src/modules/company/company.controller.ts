@@ -62,4 +62,16 @@ export class CompanyController {
   ) {
     return this.companyService.setPeriodLock(id, dto.isLocked, user.id);
   }
+
+  @Get('backups/list')
+  @Roles(RoleName.SUPER_ADMIN)
+  async getBackups() {
+    return this.companyService.getBackups();
+  }
+
+  @Post('backups/trigger')
+  @Roles(RoleName.SUPER_ADMIN)
+  async triggerBackup(@CurrentUser() user: UserProfileDto) {
+    return this.companyService.triggerBackup(user.id);
+  }
 }
