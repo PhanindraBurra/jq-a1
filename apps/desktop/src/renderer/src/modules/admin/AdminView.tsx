@@ -11,7 +11,8 @@ import {
   CheckCircle2,
   FileCheck,
   Search,
-  KeyRound
+  KeyRound,
+  Scale
 } from 'lucide-react';
 import { Card, Button, Badge, DataTable, Tabs, Input } from '../../components/ui';
 import { apiClient } from '../../services/api/client';
@@ -76,10 +77,17 @@ export const AdminView: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { company, financialYears, activeFY, togglePeriodLock, refresh: refreshCompany } = useCompany();
 
-  const [activeTab, setActiveTab] = useState<'users' | 'periods' | 'audit' | 'backups'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'periods' | 'weighbridge' | 'audit' | 'backups'>('users');
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [backups, setBackups] = useState<BackupRecord[]>([]);
+
+  // Weighbridge Settings
+  const [weighbridgeMode, setWeighbridgeMode] = useState<string>('ON_SITE');
+  const [tareTolerance, setTareTolerance] = useState<string>('2.0');
+  const [turnaroundThreshold, setTurnaroundThreshold] = useState<string>('60');
+  const [gatePassPrefix, setGatePassPrefix] = useState<string>('GP-');
+  const [savingSettings, setSavingSettings] = useState(false);
   
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [loadingAudit, setLoadingAudit] = useState(false);
@@ -185,12 +193,52 @@ export const AdminView: React.FC = () => {
     }
   }, [isSuperAdmin]);
 
+  const fetchWeighbridgeSettings = useCallback(async () => {
+    try {
+      const data = await apiClient.get<any>('weighbridge/settings', {
+        params: { companyId: company?.id || '50000000-0000-0000-0000-000000000001' }
+      });
+      if (data) {
+        setWeighbridgeMode(data.activeWeighbridgeMode || 'ON_SITE');
+        setTareTolerance(String(data.tareTolerancePercent ?? 2.0));
+        setTurnaroundThreshold(String(data.turnaroundThresholdMinutes ?? 60));
+        setGatePassPrefix(data.gatePassPrefix || 'GP-');
+      }
+    } catch {
+      // fallback
+    }
+  }, [company?.id]);
+
+  const handleSaveWeighbridge = async () => {
+    setSavingSettings(true);
+    setStatusMsg(null);
+    try {
+      await apiClient.put('weighbridge/settings', {
+        companyId: company?.id || '50000000-0000-0000-0000-000000000001',
+        activeWeighbridgeMode: weighbridgeMode,
+        tareTolerancePercent: parseFloat(tareTolerance) || 2.0,
+        turnaroundThresholdMinutes: parseInt(turnaroundThreshold, 10) || 60,
+        gatePassPrefix
+      });
+      setStatusMsg({
+        type: 'success',
+        text: `Weighbridge settings updated successfully! Active mode: ${weighbridgeMode}.`
+      });
+      fetchAuditLogs();
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to update weighbridge settings' });
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'users') fetchUsers();
     if (activeTab === 'periods') refreshCompany();
+    if (activeTab === 'weighbridge') fetchWeighbridgeSettings();
     if (activeTab === 'audit') fetchAuditLogs();
     if (activeTab === 'backups') fetchBackups();
-  }, [activeTab, fetchUsers, refreshCompany, fetchAuditLogs, fetchBackups]);
+  }, [activeTab, fetchUsers, refreshCompany, fetchWeighbridgeSettings, fetchAuditLogs, fetchBackups]);
 
   const handleToggleLock = async (fyId: string, currentLock: boolean) => {
     if (!isSuperAdmin) {
@@ -287,6 +335,7 @@ export const AdminView: React.FC = () => {
         tabs={[
           { id: 'users', label: 'User Accounts & Roles' },
           { id: 'periods', label: 'Financial Period Locks' },
+          { id: 'weighbridge', label: 'Weighbridge & Gate Settings' },
           { id: 'audit', label: 'Audit Trail Explorer' },
           { id: 'backups', label: 'Encrypted Backups' }
         ]}
@@ -492,7 +541,136 @@ export const AdminView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: AUDIT LOG TRAIL */}
+      {/* TAB 3: WEIGHBRIDGE & GATE SETTINGS */}
+      {activeTab === 'weighbridge' && (
+        <div className="space-y-6">
+          <Card
+            title="Weighbridge Operational Mode & Gate Configuration"
+            subtitle="Configure quarry weighbridge operation mode, tare grace tolerance, and vehicle turnaround alerting"
+          >
+            <div className="space-y-6 p-2">
+              <div>
+                <label className="block text-xs font-bold text-charcoal-900 uppercase tracking-wider mb-2">
+                  Select Active Operational Mode *
+                </label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div
+                    onClick={() => isSuperAdmin && setWeighbridgeMode('ON_SITE')}
+                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                      weighbridgeMode === 'ON_SITE'
+                        ? 'border-gold-500 bg-gold-50/40 shadow-sm'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-2 mb-2">
+                      <Scale className={`w-5 h-5 ${weighbridgeMode === 'ON_SITE' ? 'text-gold-600' : 'text-gray-400'}`} />
+                      <span className="font-bold text-sm text-gray-900">Mode A — On-Site Weighbridge</span>
+                    </div>
+                    <p className="text-xs text-gray-600">
+                      For quarries with their own certified electronic weighbridge. Computes Net Weight = Gross - Tare using fixed-point arithmetic.
+                    </p>
+                  </div>
+
+                  <div
+                    onClick={() => isSuperAdmin && setWeighbridgeMode('EXTERNAL')}
+                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                      weighbridgeMode === 'EXTERNAL'
+                        ? 'border-gold-500 bg-gold-50/40 shadow-sm'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-2 mb-2">
+                      <FileCheck className={`w-5 h-5 ${weighbridgeMode === 'EXTERNAL' ? 'text-gold-600' : 'text-gray-400'}`} />
+                      <span className="font-bold text-sm text-gray-900">Mode B — External Weighbridge</span>
+                    </div>
+                    <p className="text-xs text-gray-600">
+                      For quarries using an outside commercial weighbridge. Validates external weighbridge name, slip reference, and verification check.
+                    </p>
+                  </div>
+
+                  <div
+                    onClick={() => isSuperAdmin && setWeighbridgeMode('MANUAL')}
+                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                      weighbridgeMode === 'MANUAL'
+                        ? 'border-gold-500 bg-gold-50/40 shadow-sm'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-2 mb-2">
+                      <Users className={`w-5 h-5 ${weighbridgeMode === 'MANUAL' ? 'text-gold-600' : 'text-gray-400'}`} />
+                      <span className="font-bold text-sm text-gray-900">Mode C — No Weighbridge</span>
+                    </div>
+                    <p className="text-xs text-gray-600">
+                      For quarries without weighbridge access. Supports manual volumetric Brass (1 Brass = 4.00 MT), CFT, or approved MT with supervisor sign-off.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-gray-200">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
+                    Tare Tolerance (± %)
+                  </label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    value={tareTolerance}
+                    onChange={(e) => setTareTolerance(e.target.value)}
+                    disabled={!isSuperAdmin}
+                  />
+                  <span className="text-[10px] text-gray-500">Allowed variance between reference and actual tare.</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
+                    Turnaround Threshold (Mins)
+                  </label>
+                  <Input
+                    type="number"
+                    value={turnaroundThreshold}
+                    onChange={(e) => setTurnaroundThreshold(e.target.value)}
+                    disabled={!isSuperAdmin}
+                  />
+                  <span className="text-[10px] text-gray-500">Trips exceeding this trigger an operational alert.</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
+                    Gate Pass Numbering Prefix
+                  </label>
+                  <Input
+                    value={gatePassPrefix}
+                    onChange={(e) => setGatePassPrefix(e.target.value)}
+                    disabled={!isSuperAdmin}
+                  />
+                  <span className="text-[10px] text-gray-500">Default prefix for printable gate passes.</span>
+                </div>
+              </div>
+
+              <div className="p-3 bg-amber-50 rounded border border-amber-200 text-xs text-amber-800 flex items-start space-x-2">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Configuration Integrity Rule:</strong> Changing the weighbridge mode updates future and in-progress gate entries. Historical completed trips and posted inventory transactions remain permanently immutable and retain their original measurement mode.
+                </span>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  variant="primary"
+                  onClick={handleSaveWeighbridge}
+                  disabled={!isSuperAdmin || savingSettings}
+                  className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold"
+                >
+                  {savingSettings ? 'Saving...' : 'Save Weighbridge Configuration'}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* TAB 4: AUDIT LOG TRAIL */}
       {activeTab === 'audit' && (
         <div className="space-y-4">
           <Card

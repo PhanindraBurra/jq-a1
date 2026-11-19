@@ -66,4 +66,32 @@ export class CreateInwardSlipRequestDto {
   @IsOptional()
   @IsString()
   remarks?: string;
+
+  @IsOptional()
+  @IsString()
+  tripId?: string;
+
+  @IsOptional()
+  @IsString()
+  measurementMode?: string;
+
+  @IsOptional()
+  @IsString()
+  externalWeighbridgeName?: string;
+
+  @IsOptional()
+  @IsString()
+  externalSlipNumber?: string;
+
+  @IsOptional()
+  @IsNumber()
+  manualQuantity?: number;
+
+  @IsOptional()
+  @IsString()
+  manualUom?: string;
+
+  @IsOptional()
+  @IsString()
+  manualApprovedBy?: string;
 }

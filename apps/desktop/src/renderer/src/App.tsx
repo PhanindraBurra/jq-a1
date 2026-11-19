@@ -18,9 +18,11 @@ import { AccountingView } from './modules/accounting/AccountingView';
 import { OutstandingView } from './modules/outstanding/OutstandingView';
 import { ReportsView } from './modules/reports/ReportsView';
 import { AdminView } from './modules/admin/AdminView';
+import { VehicleView } from './modules/vehicles/VehicleView';
 
 const MODULE_NAMES: Record<string, string> = {
   dashboard: 'Operational & Financial Dashboard',
+  vehicles: 'Vehicle & Gate Operations',
   masters: 'Master Registers & UOM Catalog',
   purchases: 'Purchases & Weighbridge Inward',
   production: 'Crushing Plant Production & Yield',
@@ -49,6 +51,8 @@ const MainShell: React.FC = () => {
     switch (activeTab) {
       case 'dashboard':
         return <DashboardView onNavigateTab={setActiveTab} />;
+      case 'vehicles':
+        return <VehicleView />;
       case 'masters':
         return <MastersView />;
       case 'purchases':

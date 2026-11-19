@@ -10,3 +10,4 @@ export * from './material';
 export * from './sales';
 export * from './purchases';
 export * from './reports';
+export * from './vehicles';

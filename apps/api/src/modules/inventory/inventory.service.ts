@@ -255,14 +255,32 @@ export class InventoryService {
   async createInwardSlip(dto: CreateInwardSlipRequestDto, user: { id: string; username: string }): Promise<WeighbridgeInwardDto> {
     this.companyService.assertDateNotInLockedPeriod(dto.companyId, dto.inwardDate);
 
-    const gross = new Decimal(dto.grossWeightMt);
-    const tare = new Decimal(dto.tareWeightMt);
+    let net: Decimal;
+    let grossNum = dto.grossWeightMt;
+    let tareNum = dto.tareWeightMt;
 
-    if (tare.greaterThan(gross)) {
-      throw new BadRequestException('Tare weight cannot exceed gross weight');
+    if (dto.manualQuantity && dto.manualQuantity > 0) {
+      const uom = (dto.manualUom || 'MT').toUpperCase();
+      if (uom === 'BRASS') {
+        net = new Decimal(dto.manualQuantity).times(4.00);
+      } else if (uom === 'CFT') {
+        net = new Decimal(dto.manualQuantity).div(100).times(4.00);
+      } else {
+        net = new Decimal(dto.manualQuantity);
+      }
+      grossNum = net.toNumber();
+      tareNum = 0;
+    } else {
+      const gross = new Decimal(dto.grossWeightMt);
+      const tare = new Decimal(dto.tareWeightMt);
+
+      if (tare.greaterThan(gross)) {
+        throw new BadRequestException('Tare weight cannot exceed gross weight');
+      }
+
+      net = gross.minus(tare);
     }
 
-    const net = gross.minus(tare);
     if (net.lessThanOrEqualTo(0)) {
       throw new BadRequestException('Net weight must be strictly greater than zero');
     }
@@ -284,8 +302,8 @@ export class InventoryService {
       quarryPitSource: dto.quarryPitSource || 'Main Pit Quarry Face',
       materialId: dto.materialId,
       materialName: dto.materialName,
-      grossWeightMt: gross.toDecimalPlaces(3).toNumber(),
-      tareWeightMt: tare.toDecimalPlaces(3).toNumber(),
+      grossWeightMt: Number(new Decimal(grossNum).toFixed(3)),
+      tareWeightMt: Number(new Decimal(tareNum).toFixed(3)),
       netWeightMt: netWeightRounded.toNumber(),
       royaltyPermitNumber: dto.royaltyPermitNumber,
       transitPassNumber: dto.transitPassNumber,

@@ -8,6 +8,7 @@ describe('QuarryBooks Application A — UI/UX Modular Architecture & Route Smoke
 
   const EXPECTED_MODULES = [
     { dir: 'dashboard', file: 'DashboardView.tsx', title: 'Operational Dashboard' },
+    { dir: 'vehicles', file: 'VehicleView.tsx', title: 'Vehicle & Gate Operations' },
     { dir: 'masters', file: 'MastersView.tsx', title: 'Master Registers' },
     { dir: 'purchases', file: 'PurchasesView.tsx', title: 'Purchases & Weighbridge Inward' },
     { dir: 'production', file: 'ProductionView.tsx', title: 'Crushing Plant Production' },

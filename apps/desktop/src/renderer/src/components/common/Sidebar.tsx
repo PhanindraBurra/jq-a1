@@ -13,7 +13,8 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Pickaxe
+  Pickaxe,
+  Truck
 } from 'lucide-react';
 import { UserProfileDto } from '@quarrybooks/shared';
 
@@ -25,6 +26,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'vehicles', label: 'Vehicle & Gate Operations', icon: Truck },
   { id: 'masters', label: 'Masters', icon: Building2 },
   { id: 'purchases', label: 'Purchases & Inward', icon: ShoppingCart },
   { id: 'production', label: 'Crushing Production', icon: Factory },

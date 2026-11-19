@@ -54,4 +54,8 @@ export class CreateDeliveryChallanRequestDto {
   @IsOptional()
   @IsString()
   remarks?: string;
+
+  @IsOptional()
+  @IsString()
+  tripId?: string;
 }
