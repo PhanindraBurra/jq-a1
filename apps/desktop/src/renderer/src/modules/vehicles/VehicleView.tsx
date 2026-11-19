@@ -467,7 +467,8 @@ export const VehicleView: React.FC = () => {
           value={metrics.vehiclesInside}
           subtext="Active vehicles on site"
           indicatorColor="gold"
-          trend={{ value: `${insideQuarryQueue.length} in queue`, isPositive: true }}
+          trend={`${insideQuarryQueue.length} in queue`}
+          isPositiveTrend={true}
         />
         <KpiCard
           title="Today Inward"
