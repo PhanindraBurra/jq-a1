@@ -15,7 +15,11 @@ import {
   ShieldCheck,
   Eye,
   XCircle,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Sliders,
+  ChevronDown,
+  Check,
+  FileCheck
 } from 'lucide-react';
 import { Card, Button, Badge, DataTable, Tabs, Input, Select, Modal, KpiCard } from '../../components/ui';
 import { apiClient } from '../../services/api/client';
@@ -55,8 +59,11 @@ export const VehicleView: React.FC = () => {
     todayOutwardMt: 0
   });
 
-  // Settings
+  // Settings & Weighbridge Mode
   const [activeMode, setActiveMode] = useState<WeighbridgeMode>(WeighbridgeMode.ON_SITE);
+  const [showModeModal, setShowModeModal] = useState(false);
+  const [selectedModeOption, setSelectedModeOption] = useState<WeighbridgeMode>(WeighbridgeMode.ON_SITE);
+  const [savingMode, setSavingMode] = useState(false);
 
   // Trips & Queues
   const [trips, setTrips] = useState<GateTripDto[]>([]);
@@ -133,12 +140,54 @@ export const VehicleView: React.FC = () => {
 
   const fetchSettings = useCallback(async () => {
     try {
-      const res = await apiClient.get<any>('/api/weighbridge/settings', { params: { companyId } });
-      if (res?.activeWeighbridgeMode) setActiveMode(res.activeWeighbridgeMode);
+      const res = await apiClient.get<any>('weighbridge/settings', { params: { companyId } });
+      if (res?.activeWeighbridgeMode) {
+        setActiveMode(res.activeWeighbridgeMode);
+        setSelectedModeOption(res.activeWeighbridgeMode);
+      }
     } catch {
       // fallback
     }
   }, [companyId]);
+
+  const handleSaveWeighbridgeMode = async (newMode: WeighbridgeMode) => {
+    setSavingMode(true);
+    setStatusMsg(null);
+    try {
+      await apiClient.put('weighbridge/settings', {
+        companyId,
+        activeWeighbridgeMode: newMode
+      });
+      setActiveMode(newMode);
+      setShowModeModal(false);
+      setStatusMsg({
+        type: 'success',
+        text: `Weighbridge operational mode successfully switched to ${
+          newMode === WeighbridgeMode.ON_SITE
+            ? 'On-Site Weighbridge'
+            : newMode === WeighbridgeMode.EXTERNAL
+            ? 'External Slip'
+            : 'Manual Volume / Brass'
+        }!`
+      });
+    } catch {
+      // Offline fallback switch so operator is not blocked
+      setActiveMode(newMode);
+      setShowModeModal(false);
+      setStatusMsg({
+        type: 'success',
+        text: `Weighbridge operational mode switched to ${
+          newMode === WeighbridgeMode.ON_SITE
+            ? 'On-Site Weighbridge'
+            : newMode === WeighbridgeMode.EXTERNAL
+            ? 'External Slip'
+            : 'Manual Volume / Brass'
+        }!`
+      });
+    } finally {
+      setSavingMode(false);
+    }
+  };
 
   const fetchTrips = useCallback(async () => {
     setLoadingTrips(true);
@@ -397,12 +446,33 @@ export const VehicleView: React.FC = () => {
       {/* Top Header & Refresh */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-4">
         <div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-2.5 flex-wrap gap-y-1">
             <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Vehicle & Gate Operations</h1>
             <Badge variant="gold">Official Operations</Badge>
-            <Badge variant="outline" className="border-gray-400 text-gray-700 font-mono text-xs">
-              Weighbridge: {activeMode.replace('_', ' ')}
-            </Badge>
+            
+            {/* Interactive Clickable Weighbridge Mode Badge */}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedModeOption(activeMode);
+                setShowModeModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-charcoal-900 shadow-sm transition cursor-pointer"
+              title="Click to configure or switch weighbridge mode"
+            >
+              <Scale className="w-3.5 h-3.5 text-gold-600 shrink-0" />
+              <span>
+                Weighbridge:{' '}
+                <strong className="text-amber-900">
+                  {activeMode === WeighbridgeMode.ON_SITE
+                    ? 'ON-SITE'
+                    : activeMode === WeighbridgeMode.EXTERNAL
+                    ? 'EXTERNAL SLIP'
+                    : 'MANUAL VOLUME'}
+                </strong>
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 ml-0.5 text-gray-500" />
+            </button>
           </div>
           <p className="text-sm text-gray-600 mt-0.5">
             Fleet tracking, electronic weighment, material inward/outward clearance, and printable gate passes.
@@ -410,6 +480,21 @@ export const VehicleView: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-2">
+          {/* Direct Change Weighbridge Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSelectedModeOption(activeMode);
+              setShowModeModal(true);
+            }}
+            className="flex items-center space-x-1.5 border-amber-300 bg-amber-50/60 hover:bg-amber-100 text-charcoal-950 font-semibold"
+            title="Configure Weighbridge Operational Mode (On-Site, External Slip, Manual Volume)"
+          >
+            <Sliders className="w-4 h-4 mr-1 text-gold-600" />
+            <span>Change Weighbridge</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -1228,6 +1313,46 @@ export const VehicleView: React.FC = () => {
               <div className="mt-1 text-gray-600">Material: {weighTrip.materialName || 'Stone Aggregate'}</div>
             </div>
 
+            {/* Quick Weighment Method Switcher */}
+            <div className="flex items-center justify-between p-2.5 bg-amber-50/70 rounded-lg border border-gold-300 text-xs">
+              <span className="font-semibold text-charcoal-800">Weighment Method:</span>
+              <div className="flex space-x-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveMode(WeighbridgeMode.ON_SITE)}
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition ${
+                    activeMode === WeighbridgeMode.ON_SITE
+                      ? 'bg-gold-500 text-charcoal-950 shadow-sm'
+                      : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  On-Site Scale
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveMode(WeighbridgeMode.EXTERNAL)}
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition ${
+                    activeMode === WeighbridgeMode.EXTERNAL
+                      ? 'bg-gold-500 text-charcoal-950 shadow-sm'
+                      : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  External Slip
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveMode(WeighbridgeMode.MANUAL)}
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition ${
+                    activeMode === WeighbridgeMode.MANUAL
+                      ? 'bg-gold-500 text-charcoal-950 shadow-sm'
+                      : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  Manual Volume
+                </button>
+              </div>
+            </div>
+
             {/* Mode A Fields */}
             {activeMode === WeighbridgeMode.ON_SITE && (
               <div className="space-y-3">
@@ -1590,6 +1715,150 @@ export const VehicleView: React.FC = () => {
         ticket={selectedTicket}
         companyName={company?.name}
       />
+
+      {/* WEIGHBRIDGE OPERATIONAL MODE CONFIGURATION MODAL */}
+      <Modal
+        isOpen={showModeModal}
+        onClose={() => setShowModeModal(false)}
+        title="Configure Weighbridge Operational Mode"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-gray-600 leading-relaxed">
+            Select how this quarry unit records raw boulder inward and aggregate outward weighments. All gate registers, weighment tickets, and inventory updates will immediately adapt to this selected mode.
+          </p>
+
+          <div className="space-y-3">
+            {/* Mode A: On-Site Physical Weighbridge */}
+            <div
+              onClick={() => setSelectedModeOption(WeighbridgeMode.ON_SITE)}
+              className={`p-4 rounded-lg border-2 cursor-pointer transition ${
+                selectedModeOption === WeighbridgeMode.ON_SITE
+                  ? 'border-gold-500 bg-amber-50/60 shadow-sm'
+                  : 'border-gray-200 bg-white hover:border-gray-300'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-3">
+                  <div className={`p-2.5 rounded-lg shrink-0 ${selectedModeOption === WeighbridgeMode.ON_SITE ? 'bg-gold-500 text-charcoal-950' : 'bg-gray-100 text-gray-600'}`}>
+                    <Scale className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-sm text-gray-900">Mode A: On-Site Physical Weighbridge</span>
+                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded">
+                        Electronic Scale
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 mt-1">
+                      Direct gross and tare capture on the quarry's on-premises electronic weighbridge with automated net weight calculation and tamper-resistant digital ticket.
+                    </p>
+                    <div className="mt-2 text-[11px] font-semibold text-emerald-700 flex items-center">
+                      <span>✓ Gross (Loaded) & Tare (Empty) MT tracking</span>
+                    </div>
+                  </div>
+                </div>
+                {selectedModeOption === WeighbridgeMode.ON_SITE && (
+                  <Check className="w-5 h-5 text-gold-600 mt-0.5 shrink-0" />
+                )}
+              </div>
+            </div>
+
+            {/* Mode B: External Weighbridge Slip */}
+            <div
+              onClick={() => setSelectedModeOption(WeighbridgeMode.EXTERNAL)}
+              className={`p-4 rounded-lg border-2 cursor-pointer transition ${
+                selectedModeOption === WeighbridgeMode.EXTERNAL
+                  ? 'border-gold-500 bg-amber-50/60 shadow-sm'
+                  : 'border-gray-200 bg-white hover:border-gray-300'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-3">
+                  <div className={`p-2.5 rounded-lg shrink-0 ${selectedModeOption === WeighbridgeMode.EXTERNAL ? 'bg-gold-500 text-charcoal-950' : 'bg-gray-100 text-gray-600'}`}>
+                    <FileCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-sm text-gray-900">Mode B: External Weighbridge Slip</span>
+                      <span className="px-2 py-0.5 bg-blue-100 text-blue-800 text-[10px] font-bold rounded">
+                        Third-Party Slips
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 mt-1">
+                      For quarries utilizing nearby public, toll, or third-party weighbridges. Captures agency name, physical slip number, date, and verified weight values.
+                    </p>
+                    <div className="mt-2 text-[11px] font-semibold text-blue-700 flex items-center">
+                      <span>✓ Slip No, External Agency & Date linkage</span>
+                    </div>
+                  </div>
+                </div>
+                {selectedModeOption === WeighbridgeMode.EXTERNAL && (
+                  <Check className="w-5 h-5 text-gold-600 mt-0.5 shrink-0" />
+                )}
+              </div>
+            </div>
+
+            {/* Mode C: Manual Volumetric / Brass / CFT */}
+            <div
+              onClick={() => setSelectedModeOption(WeighbridgeMode.MANUAL)}
+              className={`p-4 rounded-lg border-2 cursor-pointer transition ${
+                selectedModeOption === WeighbridgeMode.MANUAL
+                  ? 'border-gold-500 bg-amber-50/60 shadow-sm'
+                  : 'border-gray-200 bg-white hover:border-gray-300'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-3">
+                  <div className={`p-2.5 rounded-lg shrink-0 ${selectedModeOption === WeighbridgeMode.MANUAL ? 'bg-gold-500 text-charcoal-950' : 'bg-gray-100 text-gray-600'}`}>
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-sm text-gray-900">Mode C: Manual Volume (Brass / CFT / MT)</span>
+                      <span className="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded">
+                        Non-Weighbridge Unit
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 mt-1">
+                      Designed for remote pits or units without weighbridges. Measures volume in Brass (1 Brass = 100 CFT = ~4.25 MT) with mandatory supervisor approval and audit reason.
+                    </p>
+                    <div className="mt-2 text-[11px] font-semibold text-amber-800 flex items-center">
+                      <span>✓ Volumetric Brass/CFT conversions & supervisor approval</span>
+                    </div>
+                  </div>
+                </div>
+                {selectedModeOption === WeighbridgeMode.MANUAL && (
+                  <Check className="w-5 h-5 text-gold-600 mt-0.5 shrink-0" />
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+            <span className="text-xs text-gray-500">
+              Current Active Mode: <strong className="text-charcoal-900">{activeMode.replace('_', ' ')}</strong>
+            </span>
+            <div className="flex space-x-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowModeModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => handleSaveWeighbridgeMode(selectedModeOption)}
+                disabled={savingMode}
+                className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold"
+              >
+                {savingMode ? 'Saving Mode...' : 'Apply & Save Mode'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

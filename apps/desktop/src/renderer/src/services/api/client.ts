@@ -19,10 +19,20 @@ export class ApiError extends Error {
 }
 
 class ApiClient {
-  private baseUrl = 'http://127.0.0.1:4001/api';
+  private baseUrl = 'http://127.0.0.1:4000/api';
+
+  constructor() {
+    if (typeof window !== 'undefined' && (window as any).electronAPI?.getApiUrl) {
+      (window as any).electronAPI.getApiUrl().then((url: string) => {
+        if (url) {
+          this.setBaseUrl(url);
+        }
+      }).catch(() => {});
+    }
+  }
 
   setBaseUrl(url: string) {
-    this.baseUrl = url.replace(/\/+$/, '') + '/api';
+    this.baseUrl = url.replace(/\/+$/, '') + (url.endsWith('/api') ? '' : '/api');
   }
 
   getBaseUrl(): string {
@@ -56,7 +66,8 @@ class ApiClient {
   async request<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
     const { params, headers, ...customConfig } = options;
 
-    let url = `${this.baseUrl}/${endpoint.replace(/^\/+/, '')}`;
+    const cleanEndpoint = endpoint.replace(/^\/+/, '').replace(/^api\//, '');
+    let url = `${this.baseUrl}/${cleanEndpoint}`;
     if (params) {
       const searchParams = new URLSearchParams();
       Object.entries(params).forEach(([key, val]) => {

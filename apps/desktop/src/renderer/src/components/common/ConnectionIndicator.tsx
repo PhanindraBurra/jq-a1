@@ -6,7 +6,7 @@ export interface ConnectionIndicatorProps {
 }
 
 export const ConnectionIndicator: React.FC<ConnectionIndicatorProps> = ({
-  serverUrl = 'http://127.0.0.1:4001'
+  serverUrl = 'http://127.0.0.1:4000'
 }) => {
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [isChecking, setIsChecking] = useState<boolean>(false);
