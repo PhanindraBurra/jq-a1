@@ -11,3 +11,4 @@ export * from './sales';
 export * from './purchases';
 export * from './reports';
 export * from './vehicles';
+export * from './procurement';
