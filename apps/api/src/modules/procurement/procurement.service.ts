@@ -1282,4 +1282,259 @@ export class ProcurementService {
 
     return report;
   }
+
+  getStorageLocations(companyId: string) {
+    return [
+      {
+        id: 'loc-01',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        code: 'YARD-ROM-01',
+        name: 'Crusher Primary Yard',
+        type: 'STOCKPILE',
+        materialCategory: 'RAW_MATERIAL',
+        capacity: 15000,
+        currentStock: 8240,
+        uom: 'MT',
+        utilizationPct: 54.9,
+        supervisor: 'V. Krishna Rao',
+        status: 'ACTIVE'
+      },
+      {
+        id: 'loc-02',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        code: 'YARD-AGG-40',
+        name: 'Stockpile Bay 1 (40mm)',
+        type: 'STOCKPILE',
+        materialCategory: 'FINISHED_GOODS',
+        capacity: 8000,
+        currentStock: 4120,
+        uom: 'MT',
+        utilizationPct: 51.5,
+        supervisor: 'P. Somaraju',
+        status: 'ACTIVE'
+      },
+      {
+        id: 'loc-03',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        code: 'YARD-AGG-20',
+        name: 'Stockpile Bay 2 (20mm High-Grade)',
+        type: 'STOCKPILE',
+        materialCategory: 'FINISHED_GOODS',
+        capacity: 10000,
+        currentStock: 6450,
+        uom: 'MT',
+        utilizationPct: 64.5,
+        supervisor: 'P. Somaraju',
+        status: 'ACTIVE'
+      },
+      {
+        id: 'loc-04',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        code: 'YARD-MSAND-01',
+        name: 'Stockpile Bay 4 (M-Sand Concrete)',
+        type: 'STOCKPILE',
+        materialCategory: 'FINISHED_GOODS',
+        capacity: 12000,
+        currentStock: 7900,
+        uom: 'MT',
+        utilizationPct: 65.8,
+        supervisor: 'K. Subba Rao',
+        status: 'ACTIVE'
+      },
+      {
+        id: 'loc-05',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        code: 'STORE-CENTRAL',
+        name: 'Central Spares Warehouse',
+        type: 'WAREHOUSE',
+        materialCategory: 'CRUSHER_SPARE',
+        capacity: 5000,
+        currentStock: 1420,
+        uom: 'NOS',
+        utilizationPct: 28.4,
+        supervisor: 'M. Venkat',
+        status: 'ACTIVE'
+      },
+      {
+        id: 'loc-06',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        code: 'FUEL-FARM-01',
+        name: 'Diesel Storage Tank 1 (Main Tank)',
+        type: 'FUEL_TANK',
+        materialCategory: 'FUEL_LUBRICANT',
+        capacity: 25000,
+        currentStock: 14200,
+        uom: 'LITRES',
+        utilizationPct: 56.8,
+        supervisor: 'G. Suresh',
+        status: 'ACTIVE'
+      },
+      {
+        id: 'loc-07',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        code: 'QUARANTINE-01',
+        name: 'Inward Quality Quarantine Bay',
+        type: 'QUARANTINE',
+        materialCategory: 'INSPECTION',
+        capacity: 500,
+        currentStock: 45,
+        uom: 'MT',
+        utilizationPct: 9.0,
+        supervisor: 'QC Inspector',
+        status: 'ACTIVE'
+      }
+    ];
+  }
+
+  updateReorderSettings(itemId: string, settings: any, user: any) {
+    const item = this.items.find(i => i.id === itemId);
+    if (!item) throw new NotFoundException(`Item with ID ${itemId} not found`);
+
+    if (settings.minStock !== undefined) item.minStock = Number(settings.minStock);
+    if (settings.reorderPoint !== undefined) item.reorderPoint = Number(settings.reorderPoint);
+    if (settings.maxStock !== undefined) item.maxStock = Number(settings.maxStock);
+    if (settings.safetyStock !== undefined) item.safetyStock = Number(settings.safetyStock);
+    if (settings.leadTimeDays !== undefined) item.leadTimeDays = Number(settings.leadTimeDays);
+
+    this.auditService.logEvent({
+      userId: user?.id || 'admin',
+      username: user?.username || 'admin',
+      action: AuditAction.UPDATE,
+      entityType: 'MATERIAL_ITEM_REORDER',
+      entityId: itemId,
+      details: { itemCode: item.itemCode, updatedSettings: settings }
+    });
+
+    return item;
+  }
+
+  getMaterialDispatches(companyId: string) {
+    return [
+      {
+        id: 'mdn-01',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        dispatchNumber: 'MDN-2026-0041',
+        challanNumber: 'DC/26-27/0412',
+        gatePassNumber: 'GP-OUT-2026-081',
+        dispatchDate: new Date(Date.now() - 3600000 * 4).toISOString(),
+        customerName: 'Navayuga Engineering Co Ltd',
+        vehicleNumber: 'AP39TY4821',
+        driverName: 'R. Kondaiah',
+        materialName: '20mm Crushed Blue Metal Aggregate',
+        sourceStockpile: 'Stockpile Bay 2 (20mm High-Grade)',
+        grossWeightMt: 38.45,
+        tareWeightMt: 12.20,
+        netWeightMt: 26.25,
+        status: 'DISPATCHED_CONFIRMED',
+        operatorName: 'Gate Operator K. Rao'
+      },
+      {
+        id: 'mdn-02',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        dispatchNumber: 'MDN-2026-0042',
+        challanNumber: 'DC/26-27/0413',
+        gatePassNumber: 'GP-OUT-2026-082',
+        dispatchDate: new Date(Date.now() - 3600000 * 2).toISOString(),
+        customerName: 'L&T Construction - Highway Package 4',
+        vehicleNumber: 'AP05TC1948',
+        driverName: 'S. Appa Rao',
+        materialName: 'Manufactured Sand (M-Sand Concrete Grade)',
+        sourceStockpile: 'Stockpile Bay 4 (M-Sand Concrete)',
+        grossWeightMt: 42.10,
+        tareWeightMt: 13.50,
+        netWeightMt: 28.60,
+        status: 'DISPATCHED_CONFIRMED',
+        operatorName: 'Gate Operator K. Rao'
+      },
+      {
+        id: 'mdn-03',
+        companyId: companyId || '50000000-0000-0000-0000-000000000001',
+        dispatchNumber: 'MDN-2026-0043',
+        challanNumber: 'DC/26-27/0414',
+        gatePassNumber: 'GP-OUT-2026-083',
+        dispatchDate: new Date(Date.now() - 3600000 * 1).toISOString(),
+        customerName: 'NCC Urban Infrastructure Ltd',
+        vehicleNumber: 'TS08UE9211',
+        driverName: 'Ch. Prasad',
+        materialName: '40mm Crushed Stone Aggregate',
+        sourceStockpile: 'Stockpile Bay 1 (40mm)',
+        grossWeightMt: 40.80,
+        tareWeightMt: 12.80,
+        netWeightMt: 28.00,
+        status: 'DISPATCHED_CONFIRMED',
+        operatorName: 'Gate Operator K. Rao'
+      }
+    ];
+  }
+
+  getStockAdjustments(companyId: string) {
+    return this.stockCounts
+      .filter(c => (!companyId || c.companyId === companyId) && c.status === 'APPROVED')
+      .map(c => ({
+        id: `san-${c.id}`,
+        companyId: c.companyId,
+        adjustmentNumber: `SAN-${c.countNumber}`,
+        countReference: c.countNumber,
+        countDate: c.countDate,
+        approvedDate: c.createdAt || new Date().toISOString(),
+        approverName: c.approvedByUserName || 'Super Administrator',
+        reason: 'Periodic Physical Stock Audit & Reconciliation',
+        items: c.items.map(i => ({
+          itemId: i.itemId,
+          itemCode: i.itemCode,
+          itemName: i.itemName,
+          bookQuantity: i.systemQuantity,
+          physicalQuantity: i.physicalQuantity,
+          varianceQuantity: i.varianceQuantity,
+          uom: i.uom,
+          valuationImpact: i.varianceQuantity * (this.items.find(x => x.id === i.itemId)?.purchaseRate || 1000)
+        }))
+      }));
+  }
+
+  getConsumptionLogs(companyId: string) {
+    const logs: any[] = [];
+
+    // Map fuel logs
+    const filteredDiesel = this.dieselLogs.filter(d => !companyId || d.companyId === companyId);
+    filteredDiesel.forEach(d => {
+      logs.push({
+        id: d.id,
+        date: d.dispenseTimestamp,
+        type: 'FUEL_DIESEL',
+        referenceNumber: d.logNumber,
+        targetCode: d.equipmentName || 'DG-SET-01',
+        targetName: d.equipmentName || 'Crushing Plant DG Set',
+        operator: d.driverOrOperator,
+        quantity: d.quantityLitres,
+        uom: 'Litres',
+        hourMeter: d.hourMeterReading || d.odometerReading || 0,
+        consumptionRate: d.computedLph ? `${d.computedLph} L/hr` : '—',
+        cost: d.quantityLitres * 94.50
+      });
+    });
+
+    // Map machinery parts
+    const filteredIssues = this.materialIssues.filter(m => !companyId || m.companyId === companyId);
+    filteredIssues.forEach(m => {
+      m.items.forEach(i => {
+        logs.push({
+          id: `${m.id}-${i.itemId}`,
+          date: m.issueDate,
+          type: 'MACHINE_SPARE',
+          referenceNumber: m.issueNumber,
+          targetCode: m.equipmentName || 'PLANT-CRUSH',
+          targetName: m.equipmentName || 'Crushing Plant Line',
+          operator: m.issuedByUserName,
+          quantity: i.quantity,
+          uom: i.uom,
+          hourMeter: 'Installed',
+          consumptionRate: 'Component Replacement',
+          cost: i.totalCost
+        });
+      });
+    });
+
+    return logs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }
 }

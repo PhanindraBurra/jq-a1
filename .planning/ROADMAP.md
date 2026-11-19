@@ -12,6 +12,7 @@ flowchart TD
     P5 --> P7[Phase 7: Financial, Statutory & Inventory Reporting]
     P6 --> P7
     P7 --> P8[Phase 8: Security Audit, Encrypted Backup & Windows Packaging]
+    P8 --> P9[Phase 9: Inventory Navigation, UX and Functional Completion]
 ```
 
 ---
@@ -142,3 +143,23 @@ flowchart TD
   - Disaster recovery: Encrypted backup archive decrypts and successfully restores without data loss.
   - Offline test: Desktop clients operate on LAN during complete internet disconnect.
   - Multi-user concurrency: Concurrent invoice generation and stock deduction without race conditions.
+
+---
+
+## Phase 9: Inventory Navigation, UX and Functional Completion (Enhancement Milestone)
+- **Goal**: Restructure the Inventory module from overloaded horizontal tabs into an intuitive, enterprise-grade grouped navigation system across 6 major domains and 22 subviews; remediate all blank screens; integrate complete interactive features, loading/empty/error states; and guarantee reliable LAN server connectivity and workflow integrity.
+- **Requirements Covered**: REQ-A12, REQ-A13, REQ-A14, REQ-A15, REQ-A16, REQ-A17, REQ-A18, UX-INV-01 through UX-INV-22.
+- **Deliverables**:
+  - Secondary grouped navigation panel with collapsible categories (Overview, Materials & Masters, Procurement, Material Movements, Equipment & Fuel, Control & Reports), search filter, badge counters, and keyboard navigation.
+  - 22 dedicated, fully implemented subview components with zero blank screens.
+  - ErrorBoundary isolation per subview and resilient offline cache/fallback.
+  - Backend endpoints and DTOs for storage locations, reorder settings, material dispatches, consumption logs, and adjustments.
+  - Restored server connection indicator, CORS for Electron desktop apps, and connection retry mechanisms.
+  - Monorepo automated test suite verification and updated Windows installer packaging.
+- **Verification Gates**:
+  - Every one of the 22 inventory pages renders without blank white screens or runtime exceptions.
+  - Every navigation item opens the correct page with breadcrumbs and persistent route state.
+  - All modals and forms (Item, Requisition, PO, GRN, MIN, STN, Fuel Dispense, Stock Count) validate and submit.
+  - All automated API and desktop tests pass cleanly.
+  - Electron desktop application builds and packages into production Windows NSIS installer.
+

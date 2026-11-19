@@ -268,6 +268,44 @@ export class ProcurementController {
     return this.procurementService.approveStockCount(id, req.user);
   }
 
+  // --- STORES & STOCKPILES ---
+
+  @Get('stores')
+  @RequirePermissions('view:inventory')
+  getStorageLocations(@Query('companyId') companyId: string) {
+    return this.procurementService.getStorageLocations(companyId || '50000000-0000-0000-0000-000000000001');
+  }
+
+  @Put('items/:id/reorder-settings')
+  @RequirePermissions('manage:inventory')
+  updateReorderSettings(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    return this.procurementService.updateReorderSettings(id, body, req.user);
+  }
+
+  // --- MATERIAL DISPATCHES ---
+
+  @Get('dispatches')
+  @RequirePermissions('view:inventory')
+  getMaterialDispatches(@Query('companyId') companyId: string) {
+    return this.procurementService.getMaterialDispatches(companyId || '50000000-0000-0000-0000-000000000001');
+  }
+
+  // --- STOCK ADJUSTMENTS ---
+
+  @Get('stock-adjustments')
+  @RequirePermissions('view:inventory')
+  getStockAdjustments(@Query('companyId') companyId: string) {
+    return this.procurementService.getStockAdjustments(companyId || '50000000-0000-0000-0000-000000000001');
+  }
+
+  // --- CONSUMPTION LOGS ---
+
+  @Get('consumption-logs')
+  @RequirePermissions('view:inventory')
+  getConsumptionLogs(@Query('companyId') companyId: string) {
+    return this.procurementService.getConsumptionLogs(companyId || '50000000-0000-0000-0000-000000000001');
+  }
+
   // --- REPORTS ---
 
   @Get('reports/valuation')

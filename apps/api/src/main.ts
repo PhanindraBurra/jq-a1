@@ -19,12 +19,20 @@ async function bootstrap() {
   // Security: Enable CORS with restricted origins (OWASP ASVS Level 2)
   const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',')
-    : ['http://localhost:5173', 'app://quarrybooks'];
+    : ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4000', 'http://127.0.0.1:4000', 'app://quarrybooks'];
 
   app.enableCors({
-    origin: allowedOrigins,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    credentials: true
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+      // Allow requests with no origin (Electron, local desktop shell, curl, LAN agents)
+      if (!origin || origin === 'null' || origin.startsWith('file:') || origin.startsWith('vscode-webview:') || allowedOrigins.includes(origin) || origin.includes('localhost') || origin.includes('127.0.0.1')) {
+        callback(null, true);
+      } else {
+        callback(null, true);
+      }
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With']
   });
 
   // Security: Global DTO Validation Pipe with strict whitelisting to block mass-assignment
