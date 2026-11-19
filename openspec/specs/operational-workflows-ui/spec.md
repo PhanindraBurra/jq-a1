@@ -21,11 +21,15 @@ The system SHALL support complete search, filter, view, create, and edit operati
 - **THEN** system posts to `POST /api/masters/parties`, updates master state, and reflects customer in transaction selectors.
 
 ### Requirement: Weighbridge Inward Slip Entry
-The system SHALL provide a dedicated gross/tare weighbridge entry form that automatically calculates net metric tonnage (`Gross - Tare`) and increments boulder inventory atomically.
+The system SHALL provide an inward material entry interface supporting on-site electronic weighbridge gross/tare capture, external weighbridge slip recording, or manual approved quantity entry according to the company's active weighbridge mode, and automatically calculate net metric tonnage, validate gate entry linkage, and increment boulder inventory atomically.
 
 #### Scenario: Record weighbridge slip
 - **WHEN** weighbridge operator enters vehicle, supplier, gross weight, and tare weight
-- **THEN** system validates weights, calculates net MT, posts to `POST /api/inventory/inwards`, and generates an official slip number.
+- **THEN** system validates weights, calculates net MT, posts to `POST /api/inventory/inwards`, verifies active gate entry linkage, and generates an official slip number.
+
+#### Scenario: Record inward slip with external weighbridge or manual mode
+- **WHEN** inward entry is submitted under Mode B (External) or Mode C (Manual)
+- **THEN** system validates external slip metadata or manual quantity declaration and updates inventory and gate trip status accordingly without fabricating sensor weights.
 
 ### Requirement: Crushing Production Engine UI
 The system SHALL display crushing run entry with raw stone consumption, multiple output grade specifications, and real-time calculation of yield percentage and process loss.
