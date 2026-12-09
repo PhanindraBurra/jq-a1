@@ -869,7 +869,7 @@ export const AdminView: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-center py-1.5 border-b border-gray-100">
                   <span className="text-gray-600">API Endpoint:</span>
-                  <span className="font-mono text-emerald-700 font-bold">http://127.0.0.1:4000/api</span>
+                  <span className="font-mono text-emerald-700 font-bold">{apiClient.getBaseUrl()}</span>
                 </div>
                 <div className="flex justify-between items-center py-1.5 border-b border-gray-100">
                   <span className="text-gray-600">PostgreSQL Engine:</span>

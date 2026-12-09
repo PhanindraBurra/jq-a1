@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { apiClient } from '../../services/api/client';
 
 export interface ConnectionIndicatorProps {
   serverUrl?: string;
 }
 
 export const ConnectionIndicator: React.FC<ConnectionIndicatorProps> = ({
-  serverUrl = 'http://127.0.0.1:4000'
+  serverUrl
 }) => {
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [isChecking, setIsChecking] = useState<boolean>(false);
@@ -15,11 +16,16 @@ export const ConnectionIndicator: React.FC<ConnectionIndicatorProps> = ({
   const checkHealth = async () => {
     setIsChecking(true);
     try {
-      const res = await fetch(`${serverUrl}/api/health`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' }
-      });
-      setIsOnline(res.ok);
+      if (serverUrl) {
+        const res = await fetch(`${serverUrl}/api/health`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        setIsOnline(res.ok);
+      } else {
+        await apiClient.get('health');
+        setIsOnline(true);
+      }
     } catch {
       setIsOnline(false);
     } finally {

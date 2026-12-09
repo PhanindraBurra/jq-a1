@@ -139,7 +139,7 @@ ipcMain.handle('app:get-version', () => {
 });
 
 ipcMain.handle('app:get-api-url', () => {
-  return process.env.VITE_API_URL || 'http://localhost:4000/api';
+  return process.env.VITE_API_URL || 'https://jq-a1.onrender.com/api';
 });
 
 app.whenReady().then(() => {

@@ -19,15 +19,23 @@ export class ApiError extends Error {
 }
 
 class ApiClient {
-  private baseUrl = 'http://127.0.0.1:4000/api';
+  private baseUrl =
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_URL) ||
+    'https://jq-a1.onrender.com/api';
+  private readyPromise: Promise<void>;
 
   constructor() {
     if (typeof window !== 'undefined' && (window as any).electronAPI?.getApiUrl) {
-      (window as any).electronAPI.getApiUrl().then((url: string) => {
-        if (url) {
-          this.setBaseUrl(url);
-        }
-      }).catch(() => {});
+      this.readyPromise = (window as any).electronAPI
+        .getApiUrl()
+        .then((url: string) => {
+          if (url) {
+            this.setBaseUrl(url);
+          }
+        })
+        .catch(() => {});
+    } else {
+      this.readyPromise = Promise.resolve();
     }
   }
 
@@ -64,6 +72,7 @@ class ApiClient {
   }
 
   async request<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
+    await this.readyPromise;
     const { params, headers, ...customConfig } = options;
 
     const cleanEndpoint = endpoint.replace(/^\/+/, '').replace(/^api\//, '');
