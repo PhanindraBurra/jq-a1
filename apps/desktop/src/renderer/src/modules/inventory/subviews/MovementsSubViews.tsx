@@ -14,7 +14,7 @@ import {
   Building2,
   Warehouse
 } from 'lucide-react';
-import { Card, Button, Badge, Modal } from '../../../components/ui';
+import { Card, Button, Badge, Modal, DataTable, EnterpriseToolbar, formatIndianCurrency, formatTonnage } from '../../../components/ui';
 import {
   MaterialIssueNoteDto,
   StockTransferNoteDto,
@@ -48,108 +48,103 @@ export const MaterialIssuesSubView: React.FC<MaterialIssuesProps> = ({
     min.issuedToPerson.toLowerCase().includes(search.toLowerCase())
   );
 
+  const minColumns = [
+    {
+      header: 'MIN Number',
+      width: '120px',
+      render: (min: MaterialIssueNoteDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{min.issueNumber}</span>
+      )
+    },
+    {
+      header: 'Issue Date',
+      width: '100px',
+      render: (min: MaterialIssueNoteDto) => (
+        <span className="font-mono text-gray-600">{new Date(min.issueDate).toLocaleDateString()}</span>
+      )
+    },
+    {
+      header: 'Department / Section',
+      render: (min: MaterialIssueNoteDto) => (
+        <span className="font-semibold text-charcoal-900">{min.department}</span>
+      )
+    },
+    {
+      header: 'Allocated Asset',
+      render: (min: MaterialIssueNoteDto) => (
+        <span className="text-gray-700">{min.equipmentName || 'General Plant Overhaul'}</span>
+      )
+    },
+    {
+      header: 'Issued To',
+      render: (min: MaterialIssueNoteDto) => (
+        <span className="text-charcoal-800 font-medium">{min.issuedToPerson}</span>
+      )
+    },
+    {
+      header: 'Issued Materials',
+      render: (min: MaterialIssueNoteDto) => (
+        <div className="text-gray-900 truncate max-w-xs" title={min.items.map(i => `${i.itemName} (${i.quantity} ${i.uom})`).join(', ')}>
+          {min.items.map(i => `${i.itemName} (${i.quantity} ${i.uom})`).join(', ')}
+        </div>
+      )
+    },
+    {
+      header: 'Cost (₹)',
+      align: 'right' as const,
+      render: (min: MaterialIssueNoteDto) => (
+        <span className="font-mono font-bold text-charcoal-950">{formatIndianCurrency(min.totalCost)}</span>
+      )
+    },
+    {
+      header: 'Status',
+      align: 'center' as const,
+      width: '100px',
+      render: (min: MaterialIssueNoteDto) => (
+        <Badge variant={min.status === 'POSTED' ? 'success' : 'gold'}>{min.status}</Badge>
+      )
+    },
+    {
+      header: 'Action',
+      align: 'center' as const,
+      width: '90px',
+      render: (min: MaterialIssueNoteDto) => (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setSelectedMin(min)}
+          className="text-[11px] py-1 px-2.5"
+        >
+          <Eye className="w-3 h-3 mr-1" />
+          Details
+        </Button>
+      )
+    }
+  ];
+
   return (
-    <div className="space-y-4">
-      {/* Top Bar */}
-      <Card className="p-4 border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search MIN, machine, recipient..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-          </div>
-          <span className="text-xs text-gray-500">
-            Total Issues: <strong className="text-gray-900">{materialIssues.length}</strong>
-          </span>
-        </div>
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Search MIN, machine, recipient..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        summaryText={`Total Issues: ${materialIssues.length}`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+        primaryAction={{
+          label: 'New Store Issue (MIN)',
+          icon: <Plus className="w-3.5 h-3.5 mr-1" />,
+          onClick: onOpenCreateMinModal
+        }}
+      />
 
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onOpenCreateMinModal}
-            className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold text-xs flex items-center"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            New Store Issue (MIN)
-          </Button>
-        </div>
-      </Card>
-
-      {/* MIN Table */}
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">MIN Number</th>
-                <th className="py-3 px-4">Issue Date</th>
-                <th className="py-3 px-4">Department / Section</th>
-                <th className="py-3 px-4">Allocated Machine Asset</th>
-                <th className="py-3 px-4">Issued To</th>
-                <th className="py-3 px-4">Issued Materials</th>
-                <th className="py-3 px-4 text-right">Cost (₹)</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center text-gray-500">
-                    <ArrowUpRight className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold text-gray-800">No Material Issue Notes found.</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map(min => (
-                  <tr key={min.id} className="hover:bg-amber-50/40 transition">
-                    <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{min.issueNumber}</td>
-                    <td className="py-2.5 px-4 font-mono text-gray-600">
-                      {new Date(min.issueDate).toLocaleDateString()}
-                    </td>
-                    <td className="py-2.5 px-4 font-semibold text-gray-800">{min.department}</td>
-                    <td className="py-2.5 px-4 text-gray-700">
-                      {min.equipmentName || 'General Plant Overhaul'}
-                    </td>
-                    <td className="py-2.5 px-4 text-gray-800">{min.issuedToPerson}</td>
-                    <td className="py-2.5 px-4">
-                      {min.items.map(i => `${i.itemName} (${i.quantity} ${i.uom})`).join(', ')}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-gray-900">
-                      ₹{min.totalCost?.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Badge variant="emerald">{min.status}</Badge>
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSelectedMin(min)}
-                        className="text-[11px] py-1 px-2.5"
-                      >
-                        <Eye className="w-3 h-3 mr-1" />
-                        Details
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={minColumns}
+        data={filtered}
+        keyExtractor={min => min.id}
+        isLoading={loading}
+        emptyMessage="No Material Issue Notes found matching search criteria."
+      />
 
       {/* MIN View Modal */}
       {selectedMin && (

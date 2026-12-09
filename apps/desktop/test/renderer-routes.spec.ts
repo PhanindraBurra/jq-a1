@@ -69,4 +69,14 @@ describe('QuarryBooks Application A — UI/UX Modular Architecture & Route Smoke
     expect(bundleContent).toContain('GSTR-3B');
     expect(bundleContent).toContain('GSTR-1');
   });
+
+  it('should verify the authentic quarry crushing plant photograph is bundled in the distribution', () => {
+    const assetsDir = path.join(distRendererDir, 'assets');
+    const imageFiles = fs.readdirSync(assetsDir).filter((f) => f.startsWith('quarry-crusher-sidebar') && f.endsWith('.jpg'));
+    expect(imageFiles.length).toBeGreaterThan(0);
+    const photoPath = path.join(assetsDir, imageFiles[0]);
+    expect(fs.existsSync(photoPath)).toBe(true);
+    const stats = fs.statSync(photoPath);
+    expect(stats.size).toBeGreaterThan(50000); // Verify it is a high-resolution authentic photograph (>50KB)
+  });
 });

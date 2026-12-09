@@ -12,6 +12,7 @@
     "build": "npm run build:renderer && npm run build:main",
     "start": "electron .",
     "dev": "vite",
+    "package:unpacked": "electron-builder --dir",
     "package:win": "electron-builder --win nsis --publish never",
     "test": "jest"
   },

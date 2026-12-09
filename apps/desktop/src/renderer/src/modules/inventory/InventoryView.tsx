@@ -331,6 +331,52 @@ export const InventoryView: React.FC = () => {
         updatedAt: new Date().toISOString()
       },
       {
+        id: 'item-05b',
+        companyId,
+        itemCode: 'CR-CONE-MANTLE',
+        name: 'Metso HP300 Cone Crusher Mantle & Bowl Liner Set',
+        category: ItemClassification.CRUSHER_SPARE,
+        baseUom: 'PIECE',
+        minStock: 2,
+        safetyStock: 1,
+        reorderPoint: 2,
+        maxStock: 4,
+        reorderQuantity: 1,
+        leadTimeDays: 21,
+        storageLocation: 'Central Spares Warehouse (Bay S-02)',
+        purchaseRate: 320000,
+        valuationMethod: ValuationMethod.FIFO,
+        criticality: ItemCriticality.VITAL,
+        currentStock: 2,
+        stockTracking: true,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'item-05c',
+        companyId,
+        itemCode: 'CV-BELT-800MM',
+        name: 'Main Discharge Conveyor Belt (800mm 3-Ply EP400)',
+        category: ItemClassification.CONVEYOR_SPARE,
+        baseUom: 'METRE',
+        minStock: 50,
+        safetyStock: 20,
+        reorderPoint: 60,
+        maxStock: 200,
+        reorderQuantity: 100,
+        leadTimeDays: 7,
+        storageLocation: 'Yard Conveyor Rack #2',
+        purchaseRate: 1850,
+        valuationMethod: ValuationMethod.FIFO,
+        criticality: ItemCriticality.ESSENTIAL,
+        currentStock: 120,
+        stockTracking: true,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      },
+      {
         id: 'item-06',
         companyId,
         itemCode: 'FUEL-HSD-01',
@@ -906,18 +952,8 @@ export const InventoryView: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchInventoryData}
-            className="flex items-center text-xs"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 text-gray-600 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
             onClick={() => handleOpenPrWithItem()}
-            className="border-gold-400 bg-amber-50 hover:bg-amber-100 text-charcoal-900 font-semibold text-xs"
+            className="border-gold/40 bg-amber-50 hover:bg-amber-100 text-charcoal-900 font-semibold text-xs"
           >
             <Plus className="w-3.5 h-3.5 mr-1 text-gold-600" />
             <span>New Indent</span>
@@ -927,7 +963,7 @@ export const InventoryView: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={() => setShowItemModal(true)}
-            className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold text-xs flex items-center"
+            className="bg-gold hover:bg-gold-hover text-charcoal-950 font-bold text-xs flex items-center"
           >
             <Plus className="w-3.5 h-3.5 mr-1" />
             <span>New Item</span>

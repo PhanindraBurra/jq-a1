@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Building2,
   Users,
@@ -14,10 +14,50 @@ import {
 import { Card, Button, Badge, DataTable, Tabs, Input, Select, Modal } from '../../components/ui';
 import { apiClient } from '../../services/api/client';
 import { useAuth } from '../../context/AuthContext';
-import { PartyType, MaterialCategory, PartyDto, MaterialDto } from '@quarrybooks/shared';
+import { useCompany } from '../../context/CompanyContext';
+import {
+  PartyType,
+  MaterialCategory,
+  PartyDto,
+  MaterialDto,
+  normalizeGSTIN,
+  normalizePAN,
+  validateGSTIN,
+  validatePAN,
+  PHONE_REGEX
+} from '@quarrybooks/shared';
+
+interface PartyFormState {
+  partyCode: string;
+  name: string;
+  tradeName: string;
+  type: PartyType;
+  gstin: string;
+  pan: string;
+  phone: string;
+  email: string;
+  address: string;
+  creditLimit: string;
+  creditDays: string;
+}
+
+const initialPartyForm: PartyFormState = {
+  partyCode: '',
+  name: '',
+  tradeName: '',
+  type: PartyType.CUSTOMER,
+  gstin: '',
+  pan: '',
+  phone: '',
+  email: '',
+  address: '',
+  creditLimit: '500000',
+  creditDays: '30'
+};
 
 export const MastersView: React.FC = () => {
   const { user } = useAuth();
+  const { company } = useCompany();
   const [activeTab, setActiveTab] = useState<'parties' | 'materials' | 'converter'>('parties');
 
   // Parties state
@@ -28,19 +68,20 @@ export const MastersView: React.FC = () => {
   const [showPartyModal, setShowPartyModal] = useState(false);
 
   // New Party Form state
-  const [partyForm, setPartyForm] = useState({
-    name: '',
-    type: PartyType.CUSTOMER,
-    gstin: '',
-    pan: '',
-    phone: '',
-    email: '',
-    address: '',
-    creditLimit: '500000',
-    creditDays: '30'
-  });
+  const [partyForm, setPartyForm] = useState<PartyFormState>(initialPartyForm);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [partyFormError, setPartyFormError] = useState<string | null>(null);
   const [savingParty, setSavingParty] = useState(false);
+
+  // Input refs for auto-focusing the first invalid field
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const codeInputRef = useRef<HTMLInputElement>(null);
+  const typeSelectRef = useRef<HTMLSelectElement>(null);
+  const gstinInputRef = useRef<HTMLInputElement>(null);
+  const panInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const creditLimitInputRef = useRef<HTMLInputElement>(null);
+  const creditDaysInputRef = useRef<HTMLInputElement>(null);
 
   // Materials state
   const [materials, setMaterials] = useState<MaterialDto[]>([]);
@@ -68,46 +109,66 @@ export const MastersView: React.FC = () => {
       setParties([
         {
           id: 'p-1',
+          companyId: '50000000-0000-0000-0000-000000000001',
+          partyCode: 'CUST-001',
           name: 'Sri Venkateswara Constructions',
-          type: PartyType.CUSTOMER,
+          partyType: PartyType.CUSTOMER,
           gstin: '37AAAAJ1234A1Z5',
           pan: 'AAAAJ1234A',
           phone: '+91 98480 11223',
-          creditLimit: 1000000,
+          creditLimit: '1000000.00',
           creditDays: 30,
+          openingBalance: '0.00',
+          balanceType: 'DR',
+          currentBalance: '0.00',
           isActive: true
         },
         {
           id: 'p-2',
+          companyId: '50000000-0000-0000-0000-000000000001',
+          partyCode: 'CUST-002',
           name: 'Navayuga Infra Projects Ltd',
-          type: PartyType.CUSTOMER,
+          partyType: PartyType.CUSTOMER,
           gstin: '36BBBBK5678B1Z2',
           pan: 'BBBBK5678B',
           phone: '+91 94400 55667',
-          creditLimit: 2500000,
+          creditLimit: '2500000.00',
           creditDays: 45,
+          openingBalance: '0.00',
+          balanceType: 'DR',
+          currentBalance: '0.00',
           isActive: true
         },
         {
           id: 'p-3',
+          companyId: '50000000-0000-0000-0000-000000000001',
+          partyCode: 'SUPP-001',
           name: 'Sri Balaji Explosives & Detonators',
-          type: PartyType.SUPPLIER,
+          partyType: PartyType.SUPPLIER,
           gstin: '37CCCCL9012C1Z8',
           pan: 'CCCCL9012C',
           phone: '+91 98850 77889',
-          creditLimit: 500000,
+          creditLimit: '500000.00',
           creditDays: 15,
+          openingBalance: '0.00',
+          balanceType: 'CR',
+          currentBalance: '0.00',
           isActive: true
         },
         {
           id: 'p-4',
+          companyId: '50000000-0000-0000-0000-000000000001',
+          partyCode: 'SUPP-002',
           name: 'Indian Oil Corporation (Kakinada Depot)',
-          type: PartyType.SUPPLIER,
+          partyType: PartyType.SUPPLIER,
           gstin: '37AAACI1681G1ZM',
           pan: 'AAACI1681G',
           phone: '+91 884 2345678',
-          creditLimit: 1500000,
+          creditLimit: '1500000.00',
           creditDays: 14,
+          openingBalance: '0.00',
+          balanceType: 'CR',
+          currentBalance: '0.00',
           isActive: true
         }
       ]);
@@ -189,42 +250,215 @@ export const MastersView: React.FC = () => {
     if (activeTab === 'materials') fetchMaterials();
   }, [activeTab, fetchParties, fetchMaterials]);
 
+  const isFormDirty = Boolean(
+    partyForm.name.trim() ||
+    partyForm.partyCode.trim() ||
+    partyForm.tradeName.trim() ||
+    partyForm.gstin.trim() ||
+    partyForm.pan.trim() ||
+    partyForm.phone.trim() ||
+    partyForm.email.trim() ||
+    partyForm.address.trim() ||
+    partyForm.type !== PartyType.CUSTOMER ||
+    partyForm.creditLimit !== '500000' ||
+    partyForm.creditDays !== '30'
+  );
+
+  const handleOpenPartyModal = () => {
+    setPartyForm(initialPartyForm);
+    setFieldErrors({});
+    setPartyFormError(null);
+    setShowPartyModal(true);
+  };
+
+  const handleClosePartyModal = () => {
+    if (isFormDirty) {
+      const confirmed = window.confirm(
+        'Discard unsaved party changes? Any unsaved master information will be lost.'
+      );
+      if (!confirmed) return;
+    }
+    setShowPartyModal(false);
+    setPartyForm(initialPartyForm);
+    setFieldErrors({});
+    setPartyFormError(null);
+  };
+
+  const updateFormField = <K extends keyof PartyFormState>(key: K, value: PartyFormState[K]) => {
+    setPartyForm((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
+  const handleGstinChange = (raw: string) => {
+    const val = raw.toUpperCase();
+    const clean = normalizeGSTIN(val);
+    let extractedPan = partyForm.pan;
+    if (clean.length >= 12) {
+      extractedPan = clean.substring(2, 12);
+    }
+    setPartyForm((prev) => ({
+      ...prev,
+      gstin: val,
+      pan: extractedPan
+    }));
+    if (fieldErrors.gstin || fieldErrors.pan) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next.gstin;
+        delete next.pan;
+        return next;
+      });
+    }
+  };
+
+  const handlePanChange = (raw: string) => {
+    const val = raw.toUpperCase();
+    const clean = normalizePAN(val);
+    setPartyForm((prev) => ({ ...prev, pan: clean }));
+    if (fieldErrors.pan) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next.pan;
+        return next;
+      });
+    }
+  };
+
+  const focusField = (fieldKey?: string) => {
+    if (!fieldKey) return;
+    switch (fieldKey) {
+      case 'name':
+        nameInputRef.current?.focus();
+        break;
+      case 'partyCode':
+        codeInputRef.current?.focus();
+        break;
+      case 'type':
+        typeSelectRef.current?.focus();
+        break;
+      case 'gstin':
+        gstinInputRef.current?.focus();
+        break;
+      case 'pan':
+        panInputRef.current?.focus();
+        break;
+      case 'phone':
+        phoneInputRef.current?.focus();
+        break;
+      case 'creditLimit':
+        creditLimitInputRef.current?.focus();
+        break;
+      case 'creditDays':
+        creditDaysInputRef.current?.focus();
+        break;
+    }
+  };
+
+  const validateForm = (): { isValid: boolean; errors: Record<string, string>; firstKey?: string } => {
+    const errors: Record<string, string> = {};
+    let firstKey: string | undefined;
+
+    const setErr = (field: string, msg: string) => {
+      errors[field] = msg;
+      if (!firstKey) firstKey = field;
+    };
+
+    if (!partyForm.name || !partyForm.name.trim()) {
+      setErr('name', 'Party / Business name is required');
+    }
+
+    if (!partyForm.type) {
+      setErr('type', 'Party type is required');
+    }
+
+    const cleanPhone = partyForm.phone.trim();
+    if (!cleanPhone) {
+      setErr('phone', 'Contact phone number is required');
+    } else if (!PHONE_REGEX.test(cleanPhone)) {
+      setErr('phone', 'Enter a valid phone number (10 to 14 digits, e.g. +91 98480 12345)');
+    }
+
+    const cleanGstin = normalizeGSTIN(partyForm.gstin);
+    if (cleanGstin) {
+      const gstinResult = validateGSTIN(cleanGstin);
+      if (!gstinResult.isValid) {
+        setErr('gstin', gstinResult.error || 'Invalid GSTIN format. Expected 15 characters (e.g. 37AAAAJ1234A1Z5)');
+      }
+    }
+
+    const cleanPan = normalizePAN(partyForm.pan);
+    if (cleanPan) {
+      if (!validatePAN(cleanPan)) {
+        setErr('pan', 'Invalid PAN format. Expected 10 alphanumeric characters (e.g. AAAAJ1234A)');
+      } else if (cleanGstin && cleanGstin.length >= 12) {
+        const gstinPan = cleanGstin.substring(2, 12);
+        if (cleanPan !== gstinPan) {
+          setErr('pan', `PAN does not match characters 3–12 of GSTIN (${gstinPan})`);
+        }
+      }
+    }
+
+    const limitNum = parseFloat(partyForm.creditLimit);
+    if (isNaN(limitNum) || limitNum < 0) {
+      setErr('creditLimit', 'Credit limit must be a non-negative number');
+    }
+
+    const daysNum = parseInt(partyForm.creditDays, 10);
+    if (isNaN(daysNum) || daysNum < 0) {
+      setErr('creditDays', 'Credit period must be a non-negative number of days');
+    }
+
+    return { isValid: Object.keys(errors).length === 0, errors, firstKey };
+  };
+
   // Handle party creation
   const handleSaveParty = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingParty) return;
+
     setPartyFormError(null);
 
-    // Validation: 15-character GSTIN
-    if (partyForm.gstin) {
-      const gstinClean = partyForm.gstin.trim().toUpperCase();
-      const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
-      if (!gstinRegex.test(gstinClean)) {
-        setPartyFormError('Invalid GSTIN format. Expected 15 characters (e.g., 37AAAAJ1234A1Z5)');
-        return;
-      }
+    const { isValid, errors, firstKey } = validateForm();
+    if (!isValid) {
+      setFieldErrors(errors);
+      setPartyFormError('Please resolve the highlighted field errors before submitting.');
+      focusField(firstKey);
+      return;
     }
 
     setSavingParty(true);
     try {
-      const res = await apiClient.post<PartyDto>('masters/parties', {
-        ...partyForm,
+      const cleanGstin = normalizeGSTIN(partyForm.gstin);
+      const cleanPan = normalizePAN(partyForm.pan);
+
+      const payload = {
+        companyId: company?.id || '50000000-0000-0000-0000-000000000001',
+        partyType: partyForm.type,
+        partyCode: partyForm.partyCode.trim().toUpperCase() || undefined,
+        name: partyForm.name.trim(),
+        tradeName: partyForm.tradeName.trim() || undefined,
+        gstin: cleanGstin || undefined,
+        pan: cleanPan || undefined,
+        phone: partyForm.phone.trim(),
+        email: partyForm.email.trim() || undefined,
+        billingAddress: partyForm.address.trim() || undefined,
         creditLimit: parseFloat(partyForm.creditLimit) || 0,
         creditDays: parseInt(partyForm.creditDays, 10) || 0
-      });
+      };
+
+      const res = await apiClient.post<PartyDto>('masters/parties', payload);
       setParties((prev) => [res, ...prev]);
       setShowPartyModal(false);
-      setStatusMsg({ type: 'success', text: `Party master '${partyForm.name}' created successfully.` });
-      setPartyForm({
-        name: '',
-        type: PartyType.CUSTOMER,
-        gstin: '',
-        pan: '',
-        phone: '',
-        email: '',
-        address: '',
-        creditLimit: '500000',
-        creditDays: '30'
-      });
+      setPartyForm(initialPartyForm);
+      setFieldErrors({});
+      setStatusMsg({ type: 'success', text: `Party master '${res.name || payload.name}' created successfully.` });
+      fetchParties();
       setTimeout(() => setStatusMsg(null), 4000);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save party master';
@@ -270,13 +504,16 @@ export const MastersView: React.FC = () => {
   };
 
   const filteredParties = parties.filter((p) => {
+    const partyType = p.partyType || (p as unknown as { type?: PartyType }).type;
     const matchesSearch =
       !partySearch.trim() ||
       p.name.toLowerCase().includes(partySearch.toLowerCase()) ||
+      (p.tradeName && p.tradeName.toLowerCase().includes(partySearch.toLowerCase())) ||
+      (p.partyCode && p.partyCode.toLowerCase().includes(partySearch.toLowerCase())) ||
       (p.gstin && p.gstin.toLowerCase().includes(partySearch.toLowerCase())) ||
       (p.pan && p.pan.toLowerCase().includes(partySearch.toLowerCase()));
 
-    const matchesType = partyTypeFilter === 'ALL' || p.type === partyTypeFilter;
+    const matchesType = partyTypeFilter === 'ALL' || partyType === partyTypeFilter;
     return matchesSearch && matchesType;
   });
 
@@ -307,7 +544,7 @@ export const MastersView: React.FC = () => {
             variant="primary"
             size="sm"
             icon={<Plus className="w-3.5 h-3.5 stroke-[2.5]" />}
-            onClick={() => setShowPartyModal(true)}
+            onClick={handleOpenPartyModal}
           >
             Add Party Master
           </Button>
@@ -387,29 +624,41 @@ export const MastersView: React.FC = () => {
               keyExtractor={(p) => p.id}
               columns={[
                 {
+                  header: 'Party Code',
+                  accessor: (p) => (
+                    <span className="font-mono font-bold text-xs text-navy-800">
+                      {p.partyCode || '—'}
+                    </span>
+                  )
+                },
+                {
                   header: 'Party Name',
                   accessor: (p) => (
                     <div>
                       <span className="font-semibold text-xs text-navy-800">{p.name}</span>
+                      {p.tradeName && <p className="text-[10px] text-gray-500 font-medium">{p.tradeName}</p>}
                       <p className="text-[10px] text-gray-400">{p.phone || 'No phone'}</p>
                     </div>
                   )
                 },
                 {
                   header: 'Type',
-                  accessor: (p) => (
-                    <Badge
-                      variant={
-                        p.type === PartyType.CUSTOMER
-                          ? 'success'
-                          : p.type === PartyType.SUPPLIER
-                          ? 'info'
-                          : 'neutral'
-                      }
-                    >
-                      {p.type}
-                    </Badge>
-                  )
+                  accessor: (p) => {
+                    const pType = p.partyType || (p as unknown as { type?: PartyType }).type;
+                    return (
+                      <Badge
+                        variant={
+                          pType === PartyType.CUSTOMER
+                            ? 'success'
+                            : pType === PartyType.SUPPLIER
+                            ? 'info'
+                            : 'neutral'
+                        }
+                      >
+                        {pType}
+                      </Badge>
+                    );
+                  }
                 },
                 {
                   header: 'GSTIN',
@@ -638,101 +887,176 @@ export const MastersView: React.FC = () => {
       {/* Modal: Add Party */}
       <Modal
         isOpen={showPartyModal}
-        onClose={() => setShowPartyModal(false)}
+        onClose={handleClosePartyModal}
         title="Register New Party Master"
+        subtitle="Create an official customer, supplier, or transporter entity with statutory compliance"
         maxWidth="lg"
       >
-        <form onSubmit={handleSaveParty} className="space-y-4">
+        <form onSubmit={handleSaveParty} className="space-y-4" noValidate>
           {partyFormError && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded text-xs">
-              {partyFormError}
+            <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded text-xs flex items-center gap-2 animate-fadeIn">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <span>{partyFormError}</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <Input
-                label="Party / Business Name *"
+                ref={nameInputRef}
+                label="Party / Business Name"
                 required
                 value={partyForm.name}
-                onChange={(e) => setPartyForm({ ...partyForm, name: e.target.value })}
+                error={fieldErrors.name}
+                onChange={(e) => updateFormField('name', e.target.value)}
                 placeholder="e.g. Sri Venkateswara Infra Projects"
+                disabled={savingParty}
+              />
+            </div>
+
+            <div>
+              <Input
+                ref={codeInputRef}
+                label="Party Code"
+                value={partyForm.partyCode}
+                error={fieldErrors.partyCode}
+                onChange={(e) => updateFormField('partyCode', e.target.value.toUpperCase())}
+                placeholder="e.g. CUST-005 (auto-generated if empty)"
+                helperText="Leave empty to auto-generate code"
+                disabled={savingParty}
               />
             </div>
 
             <div>
               <Select
-                label="Party Type *"
+                ref={typeSelectRef}
+                label="Party Type"
+                required
                 value={partyForm.type}
-                onChange={(e) => setPartyForm({ ...partyForm, type: e.target.value as PartyType })}
+                error={fieldErrors.type}
+                onChange={(e) => updateFormField('type', e.target.value as PartyType)}
                 options={[
-                  { label: 'Customer (Receivables)', value: PartyType.CUSTOMER },
-                  { label: 'Supplier (Payables)', value: PartyType.SUPPLIER },
-                  { label: 'Transporter Fleet', value: PartyType.TRANSPORTER }
+                  { label: 'Customer (Receivables / Debtor)', value: PartyType.CUSTOMER },
+                  { label: 'Supplier (Payables / Creditor)', value: PartyType.SUPPLIER },
+                  { label: 'Transporter Fleet (Logistics)', value: PartyType.TRANSPORTER }
                 ]}
+                disabled={savingParty}
               />
             </div>
 
             <div>
               <Input
+                ref={gstinInputRef}
                 label="GSTIN (15 Alphanumeric Characters)"
                 value={partyForm.gstin}
-                onChange={(e) => {
-                  const val = e.target.value.toUpperCase();
-                  setPartyForm({
-                    ...partyForm,
-                    gstin: val,
-                    pan: val.length >= 12 ? val.substring(2, 12) : partyForm.pan
-                  });
-                }}
+                error={fieldErrors.gstin}
+                onChange={(e) => handleGstinChange(e.target.value)}
                 placeholder="37AAAAJ1234A1Z5"
+                helperText="Optional for unregistered / composition parties"
+                disabled={savingParty}
               />
             </div>
 
             <div>
               <Input
+                ref={panInputRef}
                 label="Permanent Account Number (PAN)"
                 value={partyForm.pan}
-                onChange={(e) => setPartyForm({ ...partyForm, pan: e.target.value.toUpperCase() })}
+                error={fieldErrors.pan}
+                onChange={(e) => handlePanChange(e.target.value)}
                 placeholder="AAAAJ1234A"
+                helperText="Auto-extracted from characters 3–12 of GSTIN"
+                disabled={savingParty}
               />
             </div>
 
             <div>
               <Input
+                ref={phoneInputRef}
                 label="Contact Phone Number"
+                required
                 value={partyForm.phone}
-                onChange={(e) => setPartyForm({ ...partyForm, phone: e.target.value })}
+                error={fieldErrors.phone}
+                onChange={(e) => updateFormField('phone', e.target.value)}
                 placeholder="+91 98480 12345"
+                disabled={savingParty}
               />
             </div>
 
             <div>
               <Input
+                label="Email Address"
+                type="email"
+                value={partyForm.email}
+                error={fieldErrors.email}
+                onChange={(e) => updateFormField('email', e.target.value)}
+                placeholder="accounts@example.com"
+                disabled={savingParty}
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <Input
+                label="Billing / Registered Office Address"
+                value={partyForm.address}
+                error={fieldErrors.address}
+                onChange={(e) => updateFormField('address', e.target.value)}
+                placeholder="Door No, Street, Industrial Area, City, State, PIN"
+                disabled={savingParty}
+              />
+            </div>
+
+            <div>
+              <Input
+                ref={creditLimitInputRef}
                 label="Credit Limit (₹)"
                 type="number"
+                min="0"
+                step="1000"
                 value={partyForm.creditLimit}
-                onChange={(e) => setPartyForm({ ...partyForm, creditLimit: e.target.value })}
+                error={fieldErrors.creditLimit}
+                onChange={(e) => updateFormField('creditLimit', e.target.value)}
+                disabled={savingParty}
               />
             </div>
 
             <div>
               <Input
+                ref={creditDaysInputRef}
                 label="Credit Period (Days)"
                 type="number"
+                min="0"
+                step="1"
                 value={partyForm.creditDays}
-                onChange={(e) => setPartyForm({ ...partyForm, creditDays: e.target.value })}
+                error={fieldErrors.creditDays}
+                onChange={(e) => updateFormField('creditDays', e.target.value)}
+                disabled={savingParty}
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-qbgray-border">
-            <Button variant="outline" type="button" onClick={() => setShowPartyModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" loading={savingParty}>
-              Save Party Master
-            </Button>
+          <div className="flex items-center justify-between pt-4 border-t border-qbgray-border">
+            <span className="text-[11px] text-gray-400">
+              {isFormDirty ? '• Unsaved changes' : ''}
+            </span>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleClosePartyModal}
+                disabled={savingParty}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                loading={savingParty}
+                disabled={savingParty}
+              >
+                Save Party Master
+              </Button>
+            </div>
           </div>
         </form>
       </Modal>

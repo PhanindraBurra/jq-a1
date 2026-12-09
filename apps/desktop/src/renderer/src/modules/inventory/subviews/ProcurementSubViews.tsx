@@ -16,7 +16,7 @@ import {
   Calendar,
   Truck
 } from 'lucide-react';
-import { Card, Button, Badge, Modal } from '../../../components/ui';
+import { Card, Button, Badge, Modal, DataTable, EnterpriseToolbar, formatIndianCurrency, formatTonnage } from '../../../components/ui';
 import {
   PurchaseRequisitionDto,
   PurchaseOrderDto,
@@ -58,166 +58,160 @@ export const RequisitionsSubView: React.FC<RequisitionsProps> = ({
     return matchStatus && matchSearch;
   });
 
-  return (
-    <div className="space-y-4">
-      {/* Top Bar */}
-      <Card className="p-4 border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search requisitions, items..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-          </div>
+  const columns = [
+    {
+      header: 'Indent No',
+      width: '120px',
+      render: (pr: PurchaseRequisitionDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{pr.requisitionNumber}</span>
+      )
+    },
+    {
+      header: 'Department / Cost Center',
+      render: (pr: PurchaseRequisitionDto) => (
+        <div>
+          <span className="font-semibold text-charcoal-900 block">{pr.department}</span>
+          <span className="text-[10px] text-gray-500 font-mono">{pr.costCenter}</span>
+        </div>
+      )
+    },
+    {
+      header: 'Requested Item(s)',
+      render: (pr: PurchaseRequisitionDto) => (
+        <div className="font-medium text-charcoal-900 truncate max-w-sm" title={pr.items.map(i => `${i.itemName} (${i.requiredQuantity} ${i.uom})`).join(', ')}>
+          {pr.items.map(i => `${i.itemName} (${i.requiredQuantity} ${i.uom})`).join(', ')}
+        </div>
+      )
+    },
+    {
+      header: 'Required Date',
+      width: '110px',
+      render: (pr: PurchaseRequisitionDto) => (
+        <span className="font-mono text-gray-600">
+          {pr.requiredDate ? new Date(pr.requiredDate).toLocaleDateString() : 'Immediate'}
+        </span>
+      )
+    },
+    {
+      header: 'Priority',
+      align: 'center' as const,
+      width: '90px',
+      render: (pr: PurchaseRequisitionDto) => (
+        <Badge
+          variant={
+            pr.priority === 'EMERGENCY'
+              ? 'danger'
+              : pr.priority === 'HIGH'
+              ? 'warning'
+              : 'neutral'
+          }
+        >
+          {pr.priority}
+        </Badge>
+      )
+    },
+    {
+      header: 'Status',
+      align: 'center' as const,
+      width: '110px',
+      render: (pr: PurchaseRequisitionDto) => (
+        <Badge
+          variant={
+            pr.status === RequisitionStatus.APPROVED
+              ? 'success'
+              : pr.status === RequisitionStatus.PO_GENERATED
+              ? 'charcoal'
+              : pr.status === RequisitionStatus.REJECTED
+              ? 'danger'
+              : 'gold'
+          }
+        >
+          {pr.status}
+        </Badge>
+      )
+    },
+    {
+      header: 'Actions',
+      align: 'center' as const,
+      width: '170px',
+      render: (pr: PurchaseRequisitionDto) => {
+        const isPending = pr.status === RequisitionStatus.SUBMITTED || pr.status === RequisitionStatus.DRAFT;
+        return (
+          <div className="flex items-center justify-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedPr(pr)}
+              className="text-[11px] py-1 px-2"
+            >
+              <Eye className="w-3 h-3 mr-1" />
+              View
+            </Button>
 
+            {isPending && (
+              <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onApprove(pr.id)}
+                  className="text-[11px] py-1 px-2 font-bold"
+                >
+                  <CheckCircle className="w-3 h-3 mr-1" />
+                  Approve
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onReject(pr.id)}
+                  className="text-[11px] py-1 px-2 border-red-300 text-red-700 hover:bg-red-50"
+                >
+                  Reject
+                </Button>
+              </>
+            )}
+          </div>
+        );
+      }
+    }
+  ];
+
+  return (
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Search requisitions, items, department..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        filters={
           <select
             value={filterStatus}
             onChange={e => setFilterStatus(e.target.value)}
-            className="text-xs border border-gray-300 rounded-md px-3 py-1.5 bg-white text-gray-700 font-medium"
+            className="text-xs border border-qbgray-border rounded-md px-3 py-1.5 bg-white text-charcoal-800 focus:outline-none focus:border-gold font-medium"
           >
-            <option value="ALL">All Statuses</option>
+            <option value="ALL">All Statuses ({requisitions.length})</option>
             <option value="DRAFT">Draft</option>
             <option value="SUBMITTED">Submitted / Pending</option>
             <option value="APPROVED">Approved</option>
             <option value="PO_GENERATED">PO Generated</option>
             <option value="REJECTED">Rejected</option>
           </select>
-        </div>
+        }
+        summaryText={`Showing ${filtered.length} of ${requisitions.length} indents`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+        primaryAction={{
+          label: 'New Indent (PR)',
+          icon: <Plus className="w-3.5 h-3.5 mr-1" />,
+          onClick: onOpenCreateModal
+        }}
+      />
 
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onOpenCreateModal}
-            className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold text-xs flex items-center"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            New Indent (PR)
-          </Button>
-        </div>
-      </Card>
-
-      {/* PR Table */}
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Indent No</th>
-                <th className="py-3 px-4">Department / Section</th>
-                <th className="py-3 px-4">Requested Item(s)</th>
-                <th className="py-3 px-4">Required Date</th>
-                <th className="py-3 px-4 text-center">Priority</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-center">Workflow Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-500">
-                    <FileText className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold text-gray-800">No material indents match your filter.</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map(pr => {
-                  const isPending = pr.status === RequisitionStatus.SUBMITTED || pr.status === RequisitionStatus.DRAFT;
-                  return (
-                    <tr key={pr.id} className="hover:bg-amber-50/40 transition">
-                      <td className="py-3 px-4 font-mono font-bold text-gray-900">{pr.requisitionNumber}</td>
-                      <td className="py-3 px-4">
-                        <span className="font-semibold text-gray-800 block">{pr.department}</span>
-                        <span className="text-[10px] text-gray-400">{pr.costCenter}</span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-gray-900">
-                          {pr.items.map(i => `${i.itemName} (${i.requiredQuantity} ${i.uom})`).join(', ')}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-gray-600">
-                        {pr.requiredDate ? new Date(pr.requiredDate).toLocaleDateString() : 'Immediate'}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <Badge
-                          variant={
-                            pr.priority === 'EMERGENCY'
-                              ? 'red'
-                              : pr.priority === 'HIGH'
-                              ? 'amber'
-                              : 'gray'
-                          }
-                        >
-                          {pr.priority}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <Badge
-                          variant={
-                            pr.status === RequisitionStatus.APPROVED
-                              ? 'emerald'
-                              : pr.status === RequisitionStatus.PO_GENERATED
-                              ? 'charcoal'
-                              : pr.status === RequisitionStatus.REJECTED
-                              ? 'red'
-                              : 'gold'
-                          }
-                        >
-                          {pr.status}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex items-center justify-center space-x-1.5">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setSelectedPr(pr)}
-                            className="text-[11px] py-1 px-2 text-gray-700"
-                          >
-                            <Eye className="w-3 h-3 mr-1" />
-                            View
-                          </Button>
-
-                          {isPending && (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => onApprove(pr.id)}
-                                className="text-[11px] py-1 px-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50 font-bold"
-                              >
-                                <CheckCircle className="w-3 h-3 mr-1 text-emerald-600" />
-                                Approve
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => onReject(pr.id)}
-                                className="text-[11px] py-1 px-2 border-red-300 text-red-700 hover:bg-red-50"
-                              >
-                                Reject
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={filtered}
+        keyExtractor={pr => pr.id}
+        isLoading={loading}
+        emptyMessage="No material indents match your filter criteria."
+      />
 
       {/* PR Details View Modal */}
       {selectedPr && (
@@ -308,117 +302,109 @@ export const PurchaseOrdersSubView: React.FC<PurchaseOrdersProps> = ({
     po.supplierName.toLowerCase().includes(search.toLowerCase())
   );
 
+  const poColumns = [
+    {
+      header: 'PO Number',
+      width: '130px',
+      render: (po: PurchaseOrderDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{po.poNumber}</span>
+      )
+    },
+    {
+      header: 'PO Date',
+      width: '100px',
+      render: (po: PurchaseOrderDto) => (
+        <span className="font-mono text-gray-600">{new Date(po.poDate).toLocaleDateString()}</span>
+      )
+    },
+    {
+      header: 'Supplier Account',
+      render: (po: PurchaseOrderDto) => (
+        <span className="font-semibold text-charcoal-900">{po.supplierName}</span>
+      )
+    },
+    {
+      header: 'Expected Delivery',
+      width: '120px',
+      render: (po: PurchaseOrderDto) => (
+        <span className="font-mono text-gray-600">
+          {po.expectedDeliveryDate ? new Date(po.expectedDeliveryDate).toLocaleDateString() : 'Standard'}
+        </span>
+      )
+    },
+    {
+      header: 'Taxable (₹)',
+      align: 'right' as const,
+      render: (po: PurchaseOrderDto) => (
+        <span className="font-mono text-gray-700">{formatIndianCurrency(po.totalTaxableAmount)}</span>
+      )
+    },
+    {
+      header: 'Total Net (₹)',
+      align: 'right' as const,
+      render: (po: PurchaseOrderDto) => (
+        <span className="font-mono font-bold text-charcoal-950">{formatIndianCurrency(po.totalNetAmount)}</span>
+      )
+    },
+    {
+      header: 'Fulfillment',
+      align: 'center' as const,
+      width: '130px',
+      render: (po: PurchaseOrderDto) => (
+        <Badge
+          variant={
+            po.status === PoStatus.FULFILLED
+              ? 'success'
+              : po.status === PoStatus.PARTIALLY_FULFILLED
+              ? 'warning'
+              : 'gold'
+          }
+        >
+          {po.status}
+        </Badge>
+      )
+    },
+    {
+      header: 'Action',
+      align: 'center' as const,
+      width: '90px',
+      render: (po: PurchaseOrderDto) => (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setSelectedPo(po)}
+          className="text-[11px] py-1 px-2.5"
+        >
+          <Eye className="w-3 h-3 mr-1" />
+          Details
+        </Button>
+      )
+    }
+  ];
+
   return (
-    <div className="space-y-4">
-      {/* Top Filter and Actions */}
-      <Card className="p-4 border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search PO by number, supplier..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-          </div>
-          <span className="text-xs text-gray-500">
-            Total Orders: <strong className="text-gray-900">{purchaseOrders.length}</strong>
-          </span>
-        </div>
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Search PO by number, supplier..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        summaryText={`Total Orders: ${purchaseOrders.length}`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+        primaryAction={{
+          label: 'New Purchase Order',
+          icon: <Plus className="w-3.5 h-3.5 mr-1" />,
+          onClick: onOpenCreatePoModal
+        }}
+      />
 
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onOpenCreatePoModal}
-            className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold text-xs flex items-center"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            New Purchase Order
-          </Button>
-        </div>
-      </Card>
-
-      {/* PO Data Table */}
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">PO Number</th>
-                <th className="py-3 px-4">PO Date</th>
-                <th className="py-3 px-4">Supplier Account</th>
-                <th className="py-3 px-4">Expected Delivery</th>
-                <th className="py-3 px-4 text-right">Taxable (₹)</th>
-                <th className="py-3 px-4 text-right">Total Net (₹)</th>
-                <th className="py-3 px-4 text-center">Fulfillment</th>
-                <th className="py-3 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-500">
-                    <ShoppingCart className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold text-gray-800">No Purchase Orders on record.</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Approved requisitions can be converted to official POs.</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map(po => (
-                  <tr key={po.id} className="hover:bg-amber-50/40 transition">
-                    <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{po.poNumber}</td>
-                    <td className="py-2.5 px-4 text-gray-600 font-mono">
-                      {new Date(po.poDate).toLocaleDateString()}
-                    </td>
-                    <td className="py-2.5 px-4 font-semibold text-gray-800">{po.supplierName}</td>
-                    <td className="py-2.5 px-4 text-gray-600 font-mono">
-                      {po.expectedDeliveryDate ? new Date(po.expectedDeliveryDate).toLocaleDateString() : 'Standard'}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-gray-700">
-                      ₹{po.totalTaxableAmount?.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-gray-900">
-                      ₹{po.totalNetAmount?.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Badge
-                        variant={
-                          po.status === PoStatus.FULFILLED
-                            ? 'emerald'
-                            : po.status === PoStatus.PARTIALLY_FULFILLED
-                            ? 'amber'
-                            : 'gold'
-                        }
-                      >
-                        {po.status}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSelectedPo(po)}
-                        className="text-[11px] py-1 px-2.5"
-                      >
-                        <Eye className="w-3 h-3 mr-1" />
-                        Details
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={poColumns}
+        data={filtered}
+        keyExtractor={po => po.id}
+        isLoading={loading}
+        emptyMessage="No Purchase Orders on record. Approved requisitions can be converted to official POs."
+      />
 
       {/* PO View Modal */}
       {selectedPo && (
@@ -521,113 +507,112 @@ export const GoodsReceiptsSubView: React.FC<GoodsReceiptsProps> = ({
     (grn.vehicleNumber && grn.vehicleNumber.toLowerCase().includes(search.toLowerCase()))
   );
 
-  return (
-    <div className="space-y-4">
-      {/* Top Bar */}
-      <Card className="p-4 border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search GRN, challan, vehicle..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-          </div>
-          <span className="text-xs text-gray-500">
-            Receipts: <strong className="text-gray-900">{goodsReceipts.length}</strong>
+  const grnColumns = [
+    {
+      header: 'GRN Number',
+      width: '130px',
+      render: (grn: GoodsReceiptNoteDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{grn.grnNumber}</span>
+      )
+    },
+    {
+      header: 'Receipt Date',
+      width: '100px',
+      render: (grn: GoodsReceiptNoteDto) => (
+        <span className="font-mono text-gray-600">{new Date(grn.receivedDate).toLocaleDateString()}</span>
+      )
+    },
+    {
+      header: 'Supplier Account',
+      render: (grn: GoodsReceiptNoteDto) => (
+        <span className="font-semibold text-charcoal-900">{grn.supplierName}</span>
+      )
+    },
+    {
+      header: 'PO Reference',
+      width: '120px',
+      render: (grn: GoodsReceiptNoteDto) => (
+        <span className="font-mono text-gray-700">{grn.poNumber || 'Direct GRN'}</span>
+      )
+    },
+    {
+      header: 'Vehicle / Challan',
+      render: (grn: GoodsReceiptNoteDto) => (
+        <div>
+          <span className="font-mono font-semibold text-charcoal-900 block">{grn.vehicleNumber || '—'}</span>
+          <span className="text-[10px] text-gray-400 font-mono">DC: {grn.challanNumber || 'N/A'}</span>
+        </div>
+      )
+    },
+    {
+      header: 'Accepted Qty',
+      align: 'right' as const,
+      render: (grn: GoodsReceiptNoteDto) => {
+        const totalAccepted = grn.items.reduce((acc, i) => acc + (Number(i.acceptedQuantity) || 0), 0);
+        return <span className="font-mono font-bold text-emerald-700">{totalAccepted.toLocaleString('en-IN')}</span>;
+      }
+    },
+    {
+      header: 'Rejected Qty',
+      align: 'right' as const,
+      render: (grn: GoodsReceiptNoteDto) => {
+        const totalRejected = grn.items.reduce((acc, i) => acc + (Number(i.rejectedQuantity) || 0), 0);
+        return (
+          <span className={`font-mono font-bold ${totalRejected > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+            {totalRejected > 0 ? totalRejected.toLocaleString('en-IN') : '0'}
           </span>
-        </div>
+        );
+      }
+    },
+    {
+      header: 'Status',
+      align: 'center' as const,
+      width: '100px',
+      render: (grn: GoodsReceiptNoteDto) => (
+        <Badge variant={grn.status === 'COMPLETED' ? 'success' : 'gold'}>{grn.status}</Badge>
+      )
+    },
+    {
+      header: 'Action',
+      align: 'center' as const,
+      width: '90px',
+      render: (grn: GoodsReceiptNoteDto) => (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setSelectedGrn(grn)}
+          className="text-[11px] py-1 px-2.5"
+        >
+          <Eye className="w-3 h-3 mr-1" />
+          View
+        </Button>
+      )
+    }
+  ];
 
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+  return (
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Search GRN, challan, vehicle, supplier..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        summaryText={`Receipts: ${goodsReceipts.length}`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+        primaryAction={{
+          label: 'Create GRN',
+          icon: <Plus className="w-3.5 h-3.5 mr-1" />,
+          onClick: onOpenCreateGrnModal
+        }}
+      />
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onOpenCreateGrnModal}
-            className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold text-xs flex items-center"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            Create GRN
-          </Button>
-        </div>
-      </Card>
-
-      {/* GRN Table */}
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">GRN Number</th>
-                <th className="py-3 px-4">Receipt Date</th>
-                <th className="py-3 px-4">Supplier</th>
-                <th className="py-3 px-4">PO Reference</th>
-                <th className="py-3 px-4">Vehicle / Challan</th>
-                <th className="py-3 px-4 text-right">Accepted Qty</th>
-                <th className="py-3 px-4 text-right">Rejected Qty</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center text-gray-500">
-                    <ArrowDownLeft className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold text-gray-800">No Goods Receipt Notes found.</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map(grn => {
-                  const totalAccepted = grn.items.reduce((acc, i) => acc + i.acceptedQuantity, 0);
-                  const totalRejected = grn.items.reduce((acc, i) => acc + i.rejectedQuantity, 0);
-                  return (
-                    <tr key={grn.id} className="hover:bg-amber-50/40 transition">
-                      <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{grn.grnNumber}</td>
-                      <td className="py-2.5 px-4 font-mono text-gray-600">
-                        {new Date(grn.receivedDate).toLocaleDateString()}
-                      </td>
-                      <td className="py-2.5 px-4 font-semibold text-gray-800">{grn.supplierName}</td>
-                      <td className="py-2.5 px-4 font-mono text-gray-700">{grn.poNumber || 'Direct GRN'}</td>
-                      <td className="py-2.5 px-4">
-                        <span className="font-mono text-gray-900 block">{grn.vehicleNumber || '—'}</span>
-                        <span className="text-[10px] text-gray-400">DC: {grn.challanNumber}</span>
-                      </td>
-                      <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700">
-                        {totalAccepted}
-                      </td>
-                      <td className="py-2.5 px-4 text-right font-mono font-bold text-red-600">
-                        {totalRejected > 0 ? totalRejected : '0'}
-                      </td>
-                      <td className="py-2.5 px-4 text-center">
-                        <Badge variant="emerald">{grn.status}</Badge>
-                      </td>
-                      <td className="py-2.5 px-4 text-center">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedGrn(grn)}
-                          className="text-[11px] py-1 px-2.5"
-                        >
-                          <Eye className="w-3 h-3 mr-1" />
-                          View
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={grnColumns}
+        data={filtered}
+        keyExtractor={grn => grn.id}
+        isLoading={loading}
+        emptyMessage="No Goods Receipt Notes found matching filter criteria."
+      />
 
       {/* GRN View Modal */}
       {selectedGrn && (

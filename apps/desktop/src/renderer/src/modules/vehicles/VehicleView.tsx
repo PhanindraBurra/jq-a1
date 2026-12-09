@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Truck,
   ArrowDownLeft,
@@ -21,7 +21,7 @@ import {
   Check,
   FileCheck
 } from 'lucide-react';
-import { Card, Button, Badge, DataTable, Tabs, Input, Select, Modal, KpiCard } from '../../components/ui';
+import { Card, Button, Badge, DataTable, Tabs, Input, Select, Modal, KpiCard, SearchableSelect, SearchableSelectOption } from '../../components/ui';
 import { apiClient } from '../../services/api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useCompany } from '../../context/CompanyContext';
@@ -34,7 +34,9 @@ import {
   TripStatus,
   WeighbridgeMode,
   VehicleCategory,
-  VehicleOwnership
+  VehicleOwnership,
+  PartyDto,
+  PartyType
 } from '@quarrybooks/shared';
 import { GatePassModal } from './GatePassModal';
 import { WeighmentTicketModal } from './WeighmentTicketModal';
@@ -128,6 +130,85 @@ export const VehicleView: React.FC = () => {
   // Status Notification & Offline Resilience
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isOffline, setIsOffline] = useState(false);
+  const [parties, setParties] = useState<PartyDto[]>([]);
+
+  useEffect(() => {
+    const fetchParties = async () => {
+      try {
+        const data = await apiClient.get<PartyDto[]>('masters/parties');
+        setParties(data || []);
+      } catch {
+        setParties([
+          {
+            id: 'cust-01',
+            partyCode: 'CUST-001',
+            name: 'Sri Venkateswara Constructions',
+            partyType: PartyType.CUSTOMER,
+            contactNumber: '+91 98480 12345',
+            gstin: '37AAAAJ1234A1Z5',
+            isActive: true,
+            createdAt: '2026-04-01'
+          },
+          {
+            id: 'cust-02',
+            partyCode: 'CUST-002',
+            name: 'Navayuga Infra Projects Ltd',
+            partyType: PartyType.CUSTOMER,
+            contactNumber: '+91 98490 67890',
+            gstin: '36BBBBK5678B1Z2',
+            isActive: true,
+            createdAt: '2026-04-01'
+          },
+          {
+            id: 'supp-01',
+            partyCode: 'SUP-001',
+            name: 'Sandvik Mining & Rock Technology India Pvt Ltd',
+            partyType: PartyType.SUPPLIER,
+            contactNumber: '+91 98480 33445',
+            gstin: '37AABCS1429B1Z1',
+            isActive: true,
+            createdAt: '2026-04-01'
+          },
+          {
+            id: 'supp-02',
+            partyCode: 'SUP-002',
+            name: 'Indian Oil Corporation (Kakinada Depot)',
+            partyType: PartyType.SUPPLIER,
+            contactNumber: '+91 89123 45678',
+            gstin: '37AAACI1681G1ZM',
+            isActive: true,
+            createdAt: '2026-04-01'
+          }
+        ]);
+      }
+    };
+    fetchParties();
+  }, []);
+
+  const partyOptions: SearchableSelectOption[] = useMemo(() => {
+    const targetType = entryDirection === TripDirection.OUTWARD ? PartyType.CUSTOMER : PartyType.SUPPLIER;
+    const filtered = parties.filter(
+      (p) => (p.partyType || (p as any).type) === targetType
+    );
+    const list = filtered.length > 0 ? filtered : parties;
+    return list.map((p) => ({
+      value: p.name,
+      label: p.name,
+      sublabel: `GSTIN: ${p.gstin || 'Unregistered'} • Code: ${p.partyCode || 'PTY'}`,
+      badge: (p.partyType || (p as any).type) || 'PARTY'
+    }));
+  }, [parties, entryDirection]);
+
+  const gateMaterialOptions: SearchableSelectOption[] = useMemo(() => [
+    { value: 'Raw Stone Boulders', label: 'Raw Stone Boulders (Pit Run)', sublabel: 'HSN: 25171010 • Quarry Feed', badge: 'RAW' },
+    { value: '40mm Graded Aggregate', label: '40mm Graded Aggregate', sublabel: 'HSN: 25171010 • Railway Ballast / Base', badge: 'FINISHED' },
+    { value: '20mm Graded Aggregate', label: '20mm Graded Aggregate', sublabel: 'HSN: 25171010 • RMC Concrete Grade', badge: 'FINISHED' },
+    { value: '10mm Graded Aggregate', label: '10mm Graded Aggregate', sublabel: 'HSN: 25171010 • Asphalt Mix', badge: 'FINISHED' },
+    { value: 'Manufactured Sand (M-Sand)', label: 'Manufactured Sand (M-Sand)', sublabel: 'HSN: 25171020 • Zone II Plaster', badge: 'FINISHED' },
+    { value: 'Crusher Stone Dust', label: 'Crusher Stone Dust', sublabel: 'HSN: 25171020 • Sub-base Compaction', badge: 'FINISHED' },
+    { value: 'Diesel HSD Fuel', label: 'Diesel HSD Fuel', sublabel: 'Fuel Tank Bowser Dispatch', badge: 'FUEL' },
+    { value: 'General Machinery Parts', label: 'General Machinery Parts', sublabel: 'Workshop Stores', badge: 'SPARES' }
+  ], []);
 
   // Fallback Mock Datasets for Resilient Offline Gate Operations
   const seedOfflineGateData = useCallback(() => {
@@ -996,33 +1077,27 @@ export const VehicleView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                  Material Description
-                </label>
-                <Select
+                <SearchableSelect
+                  label="Material Description"
+                  required
                   value={entryMaterialName}
-                  onChange={e => setEntryMaterialName(e.target.value)}
-                >
-                  <option value="Raw Stone Boulders">Raw Stone Boulders (Pit Run)</option>
-                  <option value="40mm Graded Aggregate">40mm Graded Aggregate</option>
-                  <option value="20mm Graded Aggregate">20mm Graded Aggregate</option>
-                  <option value="10mm Graded Aggregate">10mm Graded Aggregate</option>
-                  <option value="Manufactured Sand (M-Sand)">Manufactured Sand (M-Sand)</option>
-                  <option value="Crusher Stone Dust">Crusher Stone Dust</option>
-                  <option value="Diesel HSD Fuel">Diesel HSD Fuel</option>
-                  <option value="General Machinery Parts">General Machinery Parts</option>
-                </Select>
+                  onChange={(val) => setEntryMaterialName(val)}
+                  options={gateMaterialOptions}
+                  placeholder="Select material..."
+                  searchPlaceholder="Search material name or grade..."
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                    Supplier / Customer
-                  </label>
-                  <Input
+                  <SearchableSelect
+                    label={entryDirection === TripDirection.OUTWARD ? 'Customer Consignee' : 'Supplier / Pit Source'}
                     value={entryPartyName}
-                    onChange={e => setEntryPartyName(e.target.value)}
-                    placeholder="Party Name"
+                    onChange={(val) => setEntryPartyName(val)}
+                    options={partyOptions}
+                    placeholder="Search or select party..."
+                    searchPlaceholder="Search by party name, GSTIN..."
+                    emptyMessage="No matching party found."
                   />
                 </div>
                 <div>

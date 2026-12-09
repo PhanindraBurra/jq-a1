@@ -34,7 +34,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({
         </label>
       )}
 
-      <div className="relative rounded border border-qbgray-border bg-white shadow-sm focus-within:border-qbblue focus-within:ring-1 focus-within:ring-qbblue">
+      <div
+        className={`relative rounded border bg-white shadow-sm ${
+          error
+            ? 'border-red-500 focus-within:border-red-500 focus-within:ring-1 focus-within:ring-red-500'
+            : 'border-qbgray-border focus-within:border-qbblue focus-within:ring-1 focus-within:ring-qbblue'
+        }`}
+      >
         <select
           id={selectId}
           ref={ref}

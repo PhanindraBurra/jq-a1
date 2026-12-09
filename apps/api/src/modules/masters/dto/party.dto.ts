@@ -8,7 +8,14 @@ import {
   Min,
   IsBoolean
 } from 'class-validator';
-import { PartyType, GSTIN_REGEX } from '@quarrybooks/shared';
+import { Transform } from 'class-transformer';
+import {
+  PartyType,
+  GSTIN_REGEX,
+  PAN_REGEX,
+  normalizeGSTIN,
+  normalizePAN
+} from '@quarrybooks/shared';
 
 export class CreatePartyDto {
   @IsNotEmpty({ message: 'Company ID is required' })
@@ -19,44 +26,74 @@ export class CreatePartyDto {
   @IsEnum(PartyType, { message: 'Party type must be CUSTOMER, SUPPLIER, or TRANSPORTER' })
   partyType!: PartyType;
 
-  @IsNotEmpty({ message: 'Party code is required' })
+  @IsOptional()
   @IsString()
-  partyCode!: string;
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : typeof value === 'string' ? value.trim().toUpperCase() : value
+  )
+  partyCode?: string;
 
   @IsNotEmpty({ message: 'Party name is required' })
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   name!: string;
 
   @IsOptional()
   @IsString()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : typeof value === 'string' ? value.trim() : value
+  )
   tradeName?: string;
 
   @IsOptional()
-  @Matches(GSTIN_REGEX, { message: 'Invalid GSTIN format (e.g. 37AAAAJ1234A1Z5)' })
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') return value;
+    const clean = normalizeGSTIN(value);
+    return clean === '' ? undefined : clean;
+  })
+  @Matches(GSTIN_REGEX, { message: 'Invalid GSTIN format. Expected 15 characters (e.g. 37AAAAJ1234A1Z5)' })
   gstin?: string;
 
   @IsOptional()
-  @IsString()
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') return value;
+    const clean = normalizePAN(value);
+    return clean === '' ? undefined : clean;
+  })
+  @Matches(PAN_REGEX, { message: 'Invalid PAN format. Expected 10 alphanumeric characters (e.g. AAAAJ1234A)' })
   pan?: string;
 
   @IsOptional()
   @IsString()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : typeof value === 'string' ? value.trim() : value
+  )
   contactPerson?: string;
 
   @IsNotEmpty({ message: 'Phone number is required' })
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   phone!: string;
 
   @IsOptional()
   @IsString()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : typeof value === 'string' ? value.trim() : value
+  )
   email?: string;
 
   @IsOptional()
   @IsString()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : typeof value === 'string' ? value.trim() : value
+  )
   billingAddress?: string;
 
   @IsOptional()
   @IsString()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : typeof value === 'string' ? value.trim() : value
+  )
   deliverySite?: string;
 
   @IsOptional()

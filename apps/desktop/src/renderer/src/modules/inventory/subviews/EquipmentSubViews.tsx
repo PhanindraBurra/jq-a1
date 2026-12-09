@@ -13,7 +13,7 @@ import {
   Sliders,
   TrendingDown
 } from 'lucide-react';
-import { Card, Button, Badge } from '../../../components/ui';
+import { Card, Button, Badge, DataTable, EnterpriseToolbar, formatIndianCurrency, formatTonnage } from '../../../components/ui';
 import {
   FuelTankBalanceDto,
   DieselDispenseLogDto,
@@ -132,94 +132,138 @@ export interface MachinerySparesProps {
 }
 
 export const MachinerySparesSubView: React.FC<MachinerySparesProps> = ({
-  items,
+  items = [],
   loading,
   onRefresh,
   onOpenPrModal
 }) => {
-  const spares = items.filter(
-    i => i.category === ItemClassification.CRUSHER_SPARE || i.category === ItemClassification.CONVEYOR_SPARE
-  );
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const spares = (items || [])
+    .filter(
+      i =>
+        i.category === ItemClassification.CRUSHER_SPARE ||
+        i.category === ItemClassification.CONVEYOR_SPARE ||
+        (i.itemCode && (i.itemCode.startsWith('CR-') || i.itemCode.startsWith('CV-')))
+    )
+    .filter(spare => {
+      if (!searchTerm.trim()) return true;
+      const q = searchTerm.toLowerCase();
+      return (
+        spare.itemCode?.toLowerCase().includes(q) ||
+        spare.name?.toLowerCase().includes(q) ||
+        spare.storageLocation?.toLowerCase().includes(q)
+      );
+    });
+
+  const spareColumns = [
+    {
+      header: 'Part Code',
+      width: '120px',
+      render: (spare: ItemMasterDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{spare.itemCode}</span>
+      )
+    },
+    {
+      header: 'Component Description',
+      render: (spare: ItemMasterDto) => (
+        <span className="font-semibold text-charcoal-900">{spare.name}</span>
+      )
+    },
+    {
+      header: 'Compatible Equipment',
+      render: (spare: ItemMasterDto) => (
+        <span className="text-gray-700">
+          {spare.itemCode.includes('JAW')
+            ? 'Sandvik CJ411 / CJ412'
+            : spare.itemCode.includes('CONE')
+            ? 'Metso HP300 Cone'
+            : 'Main Conveyor Belt 1'}
+        </span>
+      )
+    },
+    {
+      header: 'In Stock',
+      align: 'right' as const,
+      render: (spare: ItemMasterDto) => (
+        <span className="font-mono font-bold text-charcoal-900">
+          {spare.currentStock} {spare.baseUom}
+        </span>
+      )
+    },
+    {
+      header: 'Reorder Pt',
+      align: 'right' as const,
+      render: (spare: ItemMasterDto) => (
+        <span className="font-mono text-gray-600">
+          {spare.reorderPoint} {spare.baseUom}
+        </span>
+      )
+    },
+    {
+      header: 'Criticality',
+      align: 'center' as const,
+      width: '90px',
+      render: (spare: ItemMasterDto) => (
+        <Badge variant={spare.criticality === ItemCriticality.VITAL ? 'danger' : 'warning'}>
+          {spare.criticality}
+        </Badge>
+      )
+    },
+    {
+      header: 'Downtime Risk',
+      align: 'center' as const,
+      width: '140px',
+      render: (spare: ItemMasterDto) => {
+        const isCriticalRisk =
+          spare.criticality === ItemCriticality.VITAL && spare.currentStock <= spare.reorderPoint;
+        return (
+          <Badge variant={isCriticalRisk ? 'danger' : 'success'}>
+            {isCriticalRisk ? 'HIGH SHUTDOWN RISK' : 'NORMAL BUFFER'}
+          </Badge>
+        );
+      }
+    },
+    {
+      header: 'Action',
+      align: 'center' as const,
+      width: '90px',
+      render: (spare: ItemMasterDto) => (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onOpenPrModal(spare.id)}
+          className="text-[11px] py-1 px-2.5 border-gold/40 bg-amber-50 text-charcoal-900 font-bold"
+        >
+          <Plus className="w-3 h-3 mr-1 text-gold-600" />
+          Indent
+        </Button>
+      )
+    }
+  ];
 
   return (
-    <div className="space-y-4">
-      <Card className="p-4 border border-gray-200 flex items-center justify-between">
-        <div>
-          <h3 className="font-bold text-gray-900 text-sm">Crusher Wear Parts & Conveyor Spares Inventory</h3>
-          <p className="text-xs text-gray-500">
-            Critical plant components (Jaw plates, mantles, concaves, rollers) with plant downtime risk indicators
-          </p>
-        </div>
-        <div className="flex items-center space-x-2">
-          <Badge variant="red" className="font-mono">
-            {spares.filter(s => s.currentStock <= s.reorderPoint).length} Critical Items Below Threshold
-          </Badge>
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </div>
-      </Card>
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Filter spares by code or part name..."
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        summaryText={`Spares on Record: ${spares.length}`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+      />
 
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Part Code</th>
-                <th className="py-3 px-4">Component Description</th>
-                <th className="py-3 px-4">Compatible Equipment</th>
-                <th className="py-3 px-4 text-right">In Stock</th>
-                <th className="py-3 px-4 text-right">Reorder Threshold</th>
-                <th className="py-3 px-4 text-center">Criticality Rating</th>
-                <th className="py-3 px-4 text-center">Downtime Risk</th>
-                <th className="py-3 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {spares.map(spare => {
-                const isCriticalRisk = spare.criticality === ItemCriticality.VITAL && spare.currentStock <= spare.reorderPoint;
-                return (
-                  <tr key={spare.id} className="hover:bg-amber-50/40 transition">
-                    <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{spare.itemCode}</td>
-                    <td className="py-2.5 px-4 font-semibold text-gray-800">{spare.name}</td>
-                    <td className="py-2.5 px-4 text-gray-600">
-                      {spare.itemCode.includes('JAW') ? 'Sandvik CJ411 / CJ412' : spare.itemCode.includes('CONE') ? 'Metso HP300 Cone' : 'Main Conveyor Belt 1'}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-gray-900">
-                      {spare.currentStock} {spare.baseUom}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-gray-500">
-                      {spare.reorderPoint} {spare.baseUom}
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Badge variant={spare.criticality === ItemCriticality.VITAL ? 'red' : 'amber'}>
-                        {spare.criticality}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Badge variant={isCriticalRisk ? 'red' : 'emerald'}>
-                        {isCriticalRisk ? 'HIGH SHUTDOWN RISK' : 'NORMAL BUFFER'}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onOpenPrModal(spare.id)}
-                        className="text-[11px] py-1 px-2.5 border-gold-400 bg-amber-50 text-charcoal-900 font-bold"
-                      >
-                        <Plus className="w-3 h-3 mr-1 text-gold-600" />
-                        Indent
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={spareColumns}
+        data={spares}
+        keyExtractor={spare => spare.id}
+        isLoading={loading}
+        emptyMessage="No machinery spares found matching criteria."
+        emptyAction={{
+          label: 'Create Material Indent',
+          onClick: () => onOpenPrModal()
+        }}
+      />
     </div>
   );
 };

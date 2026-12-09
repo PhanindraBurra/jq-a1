@@ -15,7 +15,7 @@ import {
   Calendar,
   Layers
 } from 'lucide-react';
-import { Card, Button, Badge, Modal } from '../../../components/ui';
+import { Card, Button, Badge, Modal, DataTable, EnterpriseToolbar, formatIndianCurrency, formatTonnage } from '../../../components/ui';
 import {
   StockVerificationCountDto,
   ItemMasterDto
@@ -40,102 +40,102 @@ export const StockVerificationSubView: React.FC<StockVerificationProps> = ({
 }) => {
   const [selectedCount, setSelectedCount] = useState<StockVerificationCountDto | null>(null);
 
-  return (
-    <div className="space-y-4">
-      <Card className="p-4 border border-gray-200 flex items-center justify-between">
-        <div>
-          <h3 className="font-bold text-gray-900 text-sm">Physical Stock Audits & Verification (Two-Stage Workflow)</h3>
-          <p className="text-xs text-gray-500">
-            Blind physical count entry → automated book variance calculation → authorized Super Admin sign-off
-          </p>
+  const countColumns = [
+    {
+      header: 'Audit Batch No',
+      width: '130px',
+      render: (count: StockVerificationCountDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{count.countNumber}</span>
+      )
+    },
+    {
+      header: 'Audit Date',
+      width: '100px',
+      render: (count: StockVerificationCountDto) => (
+        <span className="font-mono text-gray-600">{new Date(count.countDate).toLocaleDateString()}</span>
+      )
+    },
+    {
+      header: 'Physical Location',
+      render: (count: StockVerificationCountDto) => (
+        <span className="text-gray-800 font-semibold">{count.location}</span>
+      )
+    },
+    {
+      header: 'Audited Materials & Variance',
+      render: (count: StockVerificationCountDto) => (
+        <div className="text-gray-700 truncate max-w-sm" title={count.items.map(i => `${i.itemName} (Var: ${i.varianceQuantity})`).join(', ')}>
+          {count.items.map(i => `${i.itemName} (Var: ${i.varianceQuantity})`).join(', ')}
         </div>
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+      )
+    },
+    {
+      header: 'Variance Valuation (₹)',
+      align: 'right' as const,
+      render: (count: StockVerificationCountDto) => (
+        <span className="font-mono font-bold text-charcoal-950">{formatIndianCurrency(count.totalVarianceValue)}</span>
+      )
+    },
+    {
+      header: 'Audit Status',
+      align: 'center' as const,
+      width: '110px',
+      render: (count: StockVerificationCountDto) => (
+        <Badge variant={count.status === 'APPROVED' ? 'success' : 'gold'}>
+          {count.status}
+        </Badge>
+      )
+    },
+    {
+      header: 'Action',
+      align: 'center' as const,
+      width: '150px',
+      render: (count: StockVerificationCountDto) => (
+        <div className="flex items-center justify-center gap-1.5">
           <Button
-            variant="primary"
+            variant="outline"
             size="sm"
-            onClick={onOpenCreateCountModal}
-            className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold text-xs"
+            onClick={() => setSelectedCount(count)}
+            className="text-[11px] py-1 px-2"
           >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            New Physical Count
+            Review
           </Button>
+          {count.status !== 'APPROVED' && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onApproveCount(count.id)}
+              className="text-[11px] py-1 px-2 font-bold"
+            >
+              Sign Off
+            </Button>
+          )}
         </div>
-      </Card>
+      )
+    }
+  ];
 
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Audit Batch No</th>
-                <th className="py-3 px-4">Audit Date</th>
-                <th className="py-3 px-4">Physical Location</th>
-                <th className="py-3 px-4">Audited Materials</th>
-                <th className="py-3 px-4 text-right">Variance Valuation (₹)</th>
-                <th className="py-3 px-4 text-center">Audit Status</th>
-                <th className="py-3 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {stockCounts.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-500">
-                    <ClipboardCheck className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold text-gray-800">No physical stock counts currently recorded.</p>
-                  </td>
-                </tr>
-              ) : (
-                stockCounts.map(count => (
-                  <tr key={count.id} className="hover:bg-amber-50/40 transition">
-                    <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{count.countNumber}</td>
-                    <td className="py-2.5 px-4 font-mono text-gray-600">
-                      {new Date(count.countDate).toLocaleDateString()}
-                    </td>
-                    <td className="py-2.5 px-4 text-gray-800 font-medium">{count.location}</td>
-                    <td className="py-2.5 px-4 text-gray-700">
-                      {count.items.map(i => `${i.itemName} (Var: ${i.varianceQuantity})`).join(', ')}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-gray-900">
-                      ₹{count.totalVarianceValue?.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Badge variant={count.status === 'APPROVED' ? 'emerald' : 'gold'}>
-                        {count.status}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <div className="flex items-center justify-center space-x-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedCount(count)}
-                          className="text-[11px] py-1 px-2"
-                        >
-                          Review
-                        </Button>
-                        {count.status !== 'APPROVED' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onApproveCount(count.id)}
-                            className="text-[11px] py-1 px-2 border-emerald-500 text-emerald-700 font-bold"
-                          >
-                            Sign Off
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+  return (
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Filter audit records..."
+        summaryText={`Audits on Record: ${stockCounts.length}`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+        primaryAction={{
+          label: 'New Physical Count',
+          icon: <Plus className="w-3.5 h-3.5 mr-1" />,
+          onClick: onOpenCreateCountModal
+        }}
+      />
+
+      <DataTable
+        columns={countColumns}
+        data={stockCounts}
+        keyExtractor={count => count.id}
+        isLoading={loading}
+        emptyMessage="No physical stock counts currently recorded."
+      />
 
       {/* Review Modal */}
       {selectedCount && (

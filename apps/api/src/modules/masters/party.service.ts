@@ -3,7 +3,13 @@ import {
   BadRequestException,
   NotFoundException
 } from '@nestjs/common';
-import { PartyDto, PartyType, AuditAction } from '@quarrybooks/shared';
+import {
+  PartyDto,
+  PartyType,
+  AuditAction,
+  normalizeGSTIN,
+  normalizePAN
+} from '@quarrybooks/shared';
 import { CreatePartyDto } from './dto/party.dto';
 import { AuditService } from '../audit/audit.service';
 import Decimal from 'decimal.js';
@@ -93,15 +99,61 @@ export class PartyService {
   }
 
   async createParty(dto: CreatePartyDto, userId?: string): Promise<PartyDto> {
-    // Validate partyCode uniqueness
-    const exists = Array.from(this.parties.values()).some(
-      (p) => p.companyId === dto.companyId && p.partyCode.toLowerCase() === dto.partyCode.toLowerCase()
-    );
-    if (exists) {
-      throw new BadRequestException(`Party code '${dto.partyCode}' already exists`);
+    // 1. Resolve or auto-generate Party Code
+    let partyCode = dto.partyCode?.trim().toUpperCase();
+    if (!partyCode) {
+      const prefix =
+        dto.partyType === PartyType.CUSTOMER
+          ? 'CUST'
+          : dto.partyType === PartyType.SUPPLIER
+          ? 'SUPP'
+          : 'TRANS';
+      const existingCount = Array.from(this.parties.values()).filter(
+        (p) => p.partyType === dto.partyType
+      ).length;
+      let seq = existingCount + 1;
+      partyCode = `${prefix}-${String(seq).padStart(3, '0')}`;
+      while (
+        Array.from(this.parties.values()).some(
+          (p) => p.companyId === dto.companyId && p.partyCode === partyCode
+        )
+      ) {
+        seq++;
+        partyCode = `${prefix}-${String(seq).padStart(3, '0')}`;
+      }
     }
 
-    // Decimal validation on credit limit
+    // 2. Validate partyCode uniqueness within company
+    const exists = Array.from(this.parties.values()).some(
+      (p) =>
+        p.companyId === dto.companyId &&
+        p.partyCode.toLowerCase() === partyCode.toLowerCase()
+    );
+    if (exists) {
+      throw new BadRequestException(`Party code '${partyCode}' already exists`);
+    }
+
+    // 3. Normalize GSTIN and PAN
+    const gstin = dto.gstin ? normalizeGSTIN(dto.gstin) : undefined;
+    const pan = dto.pan
+      ? normalizePAN(dto.pan)
+      : gstin && gstin.length >= 12
+      ? gstin.substring(2, 12)
+      : undefined;
+
+    // Cross-field GSTIN vs PAN consistency check
+    if (gstin && pan && gstin.length >= 12) {
+      const embeddedPan = gstin.substring(2, 12);
+      if (embeddedPan !== pan) {
+        throw new BadRequestException(
+          `PAN '${pan}' does not match embedded PAN '${embeddedPan}' in GSTIN '${gstin}'`
+        );
+      }
+    }
+
+    const stateCode = gstin && gstin.length >= 2 ? gstin.substring(0, 2) : undefined;
+
+    // 4. Decimal validation on credit limit
     const creditLimitDecimal = new Decimal(dto.creditLimit || '0.00');
     if (creditLimitDecimal.isNegative()) {
       throw new BadRequestException('Credit limit cannot be negative');
@@ -109,25 +161,31 @@ export class PartyService {
 
     const openingBalanceDecimal = new Decimal(dto.openingBalance || '0.00');
 
-    const id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2);
+    const id =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : Math.random().toString(36).substring(2);
+
     const party: PartyDto = {
       id,
       companyId: dto.companyId,
       partyType: dto.partyType,
-      partyCode: dto.partyCode.trim().toUpperCase(),
+      partyCode,
       name: dto.name.trim(),
       tradeName: dto.tradeName?.trim(),
-      gstin: dto.gstin?.trim().toUpperCase(),
-      pan: dto.pan?.trim().toUpperCase(),
+      gstin,
+      pan,
+      stateCode,
       contactPerson: dto.contactPerson?.trim(),
       phone: dto.phone.trim(),
       email: dto.email?.trim(),
       billingAddress: dto.billingAddress?.trim(),
       deliverySite: dto.deliverySite?.trim(),
       creditLimit: creditLimitDecimal.toFixed(2),
-      creditDays: dto.creditDays ?? 30,
+      creditDays: dto.creditDays !== undefined ? dto.creditDays : 30,
       openingBalance: openingBalanceDecimal.toFixed(2),
-      balanceType: dto.balanceType || (dto.partyType === PartyType.CUSTOMER ? 'DR' : 'CR'),
+      balanceType:
+        dto.balanceType || (dto.partyType === PartyType.CUSTOMER ? 'DR' : 'CR'),
       currentBalance: openingBalanceDecimal.toFixed(2),
       isActive: dto.isActive !== undefined ? dto.isActive : true
     };
@@ -145,7 +203,11 @@ export class PartyService {
     return party;
   }
 
-  async updateParty(id: string, dto: Partial<CreatePartyDto>, userId?: string): Promise<PartyDto> {
+  async updateParty(
+    id: string,
+    dto: Partial<CreatePartyDto>,
+    userId?: string
+  ): Promise<PartyDto> {
     const party = await this.getPartyById(id);
 
     if (dto.creditLimit) {
@@ -156,7 +218,29 @@ export class PartyService {
 
     if (dto.name) party.name = dto.name.trim();
     if (dto.tradeName !== undefined) party.tradeName = dto.tradeName;
-    if (dto.gstin !== undefined) party.gstin = dto.gstin?.trim().toUpperCase();
+
+    if (dto.gstin !== undefined) {
+      party.gstin = dto.gstin ? normalizeGSTIN(dto.gstin) : undefined;
+      party.stateCode =
+        party.gstin && party.gstin.length >= 2 ? party.gstin.substring(0, 2) : undefined;
+      if (party.gstin && !dto.pan) {
+        party.pan = party.gstin.substring(2, 12);
+      }
+    }
+
+    if (dto.pan !== undefined) {
+      const pan = dto.pan ? normalizePAN(dto.pan) : undefined;
+      if (party.gstin && pan && party.gstin.length >= 12) {
+        const embeddedPan = party.gstin.substring(2, 12);
+        if (embeddedPan !== pan) {
+          throw new BadRequestException(
+            `PAN '${pan}' does not match embedded PAN '${embeddedPan}' in GSTIN '${party.gstin}'`
+          );
+        }
+      }
+      party.pan = pan;
+    }
+
     if (dto.phone) party.phone = dto.phone.trim();
     if (dto.email !== undefined) party.email = dto.email;
     if (dto.billingAddress !== undefined) party.billingAddress = dto.billingAddress;

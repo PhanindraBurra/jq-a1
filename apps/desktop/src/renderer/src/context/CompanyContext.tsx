@@ -8,6 +8,7 @@ interface CompanyContextType {
   activeFY: FinancialYearDto | null;
   isLoading: boolean;
   refreshCompanyData: () => Promise<void>;
+  refresh: () => Promise<void>;
   togglePeriodLock: (yearId: string, isLocked: boolean) => Promise<void>;
 }
 
@@ -88,6 +89,7 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         activeFY,
         isLoading,
         refreshCompanyData,
+        refresh: refreshCompanyData,
         togglePeriodLock
       }}
     >

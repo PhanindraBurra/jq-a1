@@ -15,7 +15,7 @@ import {
   Boxes,
   ArrowRight
 } from 'lucide-react';
-import { Card, Button, Badge, Table, Modal, Input, Select } from '../../../components/ui';
+import { Card, Button, Badge, DataTable, Modal, Input, Select, EnterpriseToolbar, formatIndianCurrency } from '../../../components/ui';
 import {
   ItemMasterDto,
   ItemClassification,
@@ -46,32 +46,105 @@ export const ItemMasterSubView: React.FC<ItemMasterProps> = ({
     const matchSearch =
       item.itemCode.toLowerCase().includes(search.toLowerCase()) ||
       item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.storageLocation.toLowerCase().includes(search.toLowerCase());
+      (item.storageLocation || '').toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
   });
 
-  return (
-    <div className="space-y-4">
-      {/* Top Filter and Actions */}
-      <Card className="p-4 border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search items by code, name..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-          </div>
+  const columns = [
+    {
+      header: 'Item Code',
+      width: '120px',
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{item.itemCode}</span>
+      )
+    },
+    {
+      header: 'Item Description',
+      render: (item: ItemMasterDto) => (
+        <div className="truncate max-w-xs" title={item.name}>
+          <p className="font-semibold text-charcoal-900 truncate">{item.name}</p>
+          <p className="text-[10px] text-gray-500 font-mono truncate">{item.materialGrade || 'Standard Material'}</p>
+        </div>
+      )
+    },
+    {
+      header: 'Classification',
+      render: (item: ItemMasterDto) => (
+        <span className="text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded font-medium">
+          {item.category.replace(/_/g, ' ')}
+        </span>
+      )
+    },
+    {
+      header: 'Base UOM',
+      width: '80px',
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono font-semibold text-charcoal-800">{item.baseUom}</span>
+      )
+    },
+    {
+      header: 'Storage Bay',
+      render: (item: ItemMasterDto) => (
+        <span className="text-gray-600 truncate">{item.storageLocation || 'Main Yard'}</span>
+      )
+    },
+    {
+      header: 'Standard Rate',
+      align: 'right' as const,
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{formatIndianCurrency(item.purchaseRate)}</span>
+      )
+    },
+    {
+      header: 'Min Stock',
+      align: 'right' as const,
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono text-gray-600">
+          {Number(item.minStock || 0).toLocaleString('en-IN')}
+        </span>
+      )
+    },
+    {
+      header: 'Reorder Pt',
+      align: 'right' as const,
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono text-gray-700 font-semibold">
+          {Number(item.reorderPoint || 0).toLocaleString('en-IN')}
+        </span>
+      )
+    },
+    {
+      header: 'Criticality',
+      align: 'center' as const,
+      render: (item: ItemMasterDto) => (
+        <Badge
+          variant={
+            item.criticality === ItemCriticality.VITAL
+              ? 'danger'
+              : item.criticality === ItemCriticality.ESSENTIAL
+              ? 'warning'
+              : 'neutral'
+          }
+        >
+          {item.criticality}
+        </Badge>
+      )
+    }
+  ];
 
+  return (
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Search items by code, name, storage bay..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        filters={
           <select
             value={selectedCat}
             onChange={e => setSelectedCat(e.target.value)}
-            className="text-xs border border-gray-300 rounded-md px-3 py-1.5 bg-white text-gray-700 font-medium"
+            className="text-xs border border-qbgray-border rounded-md px-3 py-1.5 bg-white text-charcoal-800 focus:outline-none focus:border-gold font-medium"
           >
-            <option value="ALL">All Classifications</option>
+            <option value="ALL">All Classifications ({items.length})</option>
             <option value="RAW_MATERIAL">Raw Materials</option>
             <option value="FINISHED_GOODS">Finished Aggregates</option>
             <option value="FUEL_LUBRICANT">Fuels & Oils</option>
@@ -80,88 +153,24 @@ export const ItemMasterSubView: React.FC<ItemMasterProps> = ({
             <option value="ELECTRICAL_MECHANICAL">Electrical & Mech</option>
             <option value="WORKSHOP_STORES">Workshop Stores</option>
           </select>
+        }
+        summaryText={`Showing ${filtered.length} of ${items.length} items`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+        primaryAction={{
+          label: 'New Material / Item',
+          icon: <Plus className="w-3.5 h-3.5 mr-1" />,
+          onClick: onOpenCreateItemModal
+        }}
+      />
 
-          <span className="text-xs text-gray-500">
-            Showing <strong className="text-gray-900">{filtered.length}</strong> of {items.length} items
-          </span>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onOpenCreateItemModal}
-            className="bg-gold-500 hover:bg-gold-600 text-charcoal-950 font-bold text-xs flex items-center"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            New Item
-          </Button>
-        </div>
-      </Card>
-
-      {/* Items Data Table */}
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Item Code</th>
-                <th className="py-3 px-4">Item Description</th>
-                <th className="py-3 px-4">Classification</th>
-                <th className="py-3 px-4">Base UOM</th>
-                <th className="py-3 px-4">Storage Bay</th>
-                <th className="py-3 px-4 text-right">Standard Rate</th>
-                <th className="py-3 px-4 text-right">Min Stock</th>
-                <th className="py-3 px-4 text-right">Reorder Pt</th>
-                <th className="py-3 px-4 text-center">Criticality</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center text-gray-500">
-                    <FileSpreadsheet className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold text-gray-800">No items found matching the selected criteria.</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map(item => (
-                  <tr key={item.id} className="hover:bg-amber-50/40 transition">
-                    <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{item.itemCode}</td>
-                    <td className="py-2.5 px-4 font-semibold text-gray-800">{item.name}</td>
-                    <td className="py-2.5 px-4 text-gray-600">{item.category.replace('_', ' ')}</td>
-                    <td className="py-2.5 px-4 font-mono text-gray-700">{item.baseUom}</td>
-                    <td className="py-2.5 px-4 text-gray-600">{item.storageLocation}</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-gray-900">
-                      ₹{item.purchaseRate.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-gray-600">{item.minStock}</td>
-                    <td className="py-2.5 px-4 text-right font-mono text-gray-600">{item.reorderPoint}</td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Badge
-                        variant={
-                          item.criticality === ItemCriticality.VITAL
-                            ? 'red'
-                            : item.criticality === ItemCriticality.ESSENTIAL
-                            ? 'amber'
-                            : 'gray'
-                        }
-                      >
-                        {item.criticality}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={filtered}
+        keyExtractor={item => item.id}
+        isLoading={loading}
+        emptyMessage="No items found matching the selected criteria."
+      />
     </div>
   );
 };

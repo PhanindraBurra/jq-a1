@@ -15,7 +15,7 @@ import {
   ArrowUpRight,
   Warehouse
 } from 'lucide-react';
-import { Card, Button, Badge, Table, KpiCard } from '../../../components/ui';
+import { Card, Button, Badge, DataTable, KpiCard, EnterpriseToolbar, formatIndianCurrency } from '../../../components/ui';
 import {
   ItemMasterDto,
   FuelTankBalanceDto,
@@ -285,34 +285,97 @@ export const StockBalancesSubView: React.FC<StockBalancesProps> = ({
     const matchesSearch =
       item.name.toLowerCase().includes(search.toLowerCase()) ||
       item.itemCode.toLowerCase().includes(search.toLowerCase()) ||
-      item.storageLocation.toLowerCase().includes(search.toLowerCase());
+      (item.storageLocation || '').toLowerCase().includes(search.toLowerCase());
     return matchesCat && matchesSearch;
   });
 
-  const totalValuation = filtered.reduce((acc, i) => acc + i.currentStock * i.purchaseRate, 0);
+  const totalValuation = filtered.reduce(
+    (acc, i) => acc + (Number(i.currentStock) || 0) * (Number(i.purchaseRate) || 0),
+    0
+  );
+
+  const columns = [
+    {
+      header: 'Item Code',
+      width: '120px',
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{item.itemCode}</span>
+      )
+    },
+    {
+      header: 'Item Description',
+      render: (item: ItemMasterDto) => (
+        <div className="truncate max-w-xs" title={item.name}>
+          <p className="font-semibold text-charcoal-900 truncate">{item.name}</p>
+          <p className="text-[10px] text-gray-500 font-mono truncate">{item.materialGrade || 'Standard Grade'}</p>
+        </div>
+      )
+    },
+    {
+      header: 'Category',
+      render: (item: ItemMasterDto) => (
+        <span className="text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded font-medium">
+          {item.category.replace(/_/g, ' ')}
+        </span>
+      )
+    },
+    {
+      header: 'Storage Bay',
+      render: (item: ItemMasterDto) => (
+        <span className="text-gray-600 truncate">{item.storageLocation || 'Main Yard'}</span>
+      )
+    },
+    {
+      header: 'Book Stock',
+      align: 'right' as const,
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono font-bold text-charcoal-900">
+          {Number(item.currentStock || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} {item.baseUom}
+        </span>
+      )
+    },
+    {
+      header: 'Rate (₹)',
+      align: 'right' as const,
+      render: (item: ItemMasterDto) => (
+        <span className="font-mono text-gray-700">{formatIndianCurrency(item.purchaseRate)}</span>
+      )
+    },
+    {
+      header: 'Total Value (₹)',
+      align: 'right' as const,
+      render: (item: ItemMasterDto) => {
+        const val = (Number(item.currentStock) || 0) * (Number(item.purchaseRate) || 0);
+        return <span className="font-mono font-bold text-charcoal-950">{formatIndianCurrency(val)}</span>;
+      }
+    },
+    {
+      header: 'Stock Status',
+      align: 'center' as const,
+      render: (item: ItemMasterDto) => {
+        const isLow = Number(item.currentStock || 0) <= Number(item.reorderPoint || 0);
+        return (
+          <Badge variant={isLow ? 'warning' : 'success'}>
+            {isLow ? 'BELOW REORDER' : 'HEALTHY'}
+          </Badge>
+        );
+      }
+    }
+  ];
 
   return (
-    <div className="space-y-4">
-      {/* Top Filter Card */}
-      <Card className="p-4 border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Filter stockpile balances..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gold-500"
-            />
-          </div>
-
+    <div className="space-y-3.5">
+      <EnterpriseToolbar
+        searchPlaceholder="Filter stockpile balances by item, code, location..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        filters={
           <select
             value={filterCategory}
             onChange={e => setFilterCategory(e.target.value)}
-            className="text-xs border border-gray-300 rounded-md px-3 py-1.5 bg-white text-gray-700"
+            className="text-xs border border-qbgray-border rounded-md px-3 py-1.5 bg-white text-charcoal-800 focus:outline-none focus:border-gold"
           >
-            <option value="ALL">All Categories</option>
+            <option value="ALL">All Categories ({items.length})</option>
             <option value="RAW_MATERIAL">Raw Boulders</option>
             <option value="FINISHED_GOODS">Finished Aggregates</option>
             <option value="FUEL_LUBRICANT">Fuels & Oils</option>
@@ -320,75 +383,19 @@ export const StockBalancesSubView: React.FC<StockBalancesProps> = ({
             <option value="CONVEYOR_SPARE">Conveyor Spares</option>
             <option value="WORKSHOP_STORES">General Stores</option>
           </select>
-        </div>
+        }
+        summaryText={`Total Valuation: ${formatIndianCurrency(totalValuation)}`}
+        onRefresh={onRefresh}
+        isRefreshing={loading}
+      />
 
-        <div className="flex items-center gap-4 text-xs">
-          <span className="text-gray-500">
-            Total Valuation: <strong className="text-charcoal-900 font-mono">₹{totalValuation.toLocaleString('en-IN')}</strong>
-          </span>
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </div>
-      </Card>
-
-      {/* Stock Balances Data Table */}
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Item Code</th>
-                <th className="py-3 px-4">Item Description</th>
-                <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Storage Bay</th>
-                <th className="py-3 px-4 text-right">Book Stock</th>
-                <th className="py-3 px-4 text-right">Rate (₹)</th>
-                <th className="py-3 px-4 text-right">Total Value (₹)</th>
-                <th className="py-3 px-4 text-center">Stock Health</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-500">
-                    <Warehouse className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                    <p className="font-semibold">No stock balances match your filter criteria.</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map(item => {
-                  const val = item.currentStock * item.purchaseRate;
-                  const isLow = item.currentStock <= item.reorderPoint;
-                  return (
-                    <tr key={item.id} className="hover:bg-amber-50/50 transition">
-                      <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{item.itemCode}</td>
-                      <td className="py-2.5 px-4 font-medium text-gray-800">{item.name}</td>
-                      <td className="py-2.5 px-4 text-gray-600">{item.category.replace('_', ' ')}</td>
-                      <td className="py-2.5 px-4 text-gray-600">{item.storageLocation}</td>
-                      <td className="py-2.5 px-4 text-right font-mono font-bold text-gray-900">
-                        {item.currentStock.toLocaleString()} {item.baseUom}
-                      </td>
-                      <td className="py-2.5 px-4 text-right font-mono text-gray-600">
-                        ₹{item.purchaseRate.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-2.5 px-4 text-right font-mono font-bold text-gray-900">
-                        ₹{val.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-2.5 px-4 text-center">
-                        <Badge variant={isLow ? 'red' : 'emerald'}>
-                          {isLow ? 'BELOW REORDER' : 'HEALTHY'}
-                        </Badge>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={filtered}
+        keyExtractor={item => item.id}
+        isLoading={loading}
+        emptyMessage="No stockpile balances match your filter criteria."
+      />
     </div>
   );
 };
@@ -407,24 +414,105 @@ export const LowStockAlertsSubView: React.FC<LowStockAlertsProps> = ({
   onRefresh,
   onOpenPrModal
 }) => {
+  const alertColumns = [
+    {
+      header: 'Item Code',
+      width: '120px',
+      render: (alert: LowStockAlertDto) => (
+        <span className="font-mono font-bold text-charcoal-900">{alert.itemCode}</span>
+      )
+    },
+    {
+      header: 'Description',
+      render: (alert: LowStockAlertDto) => (
+        <span className="font-semibold text-charcoal-900">{alert.itemName}</span>
+      )
+    },
+    {
+      header: 'Category',
+      render: (alert: LowStockAlertDto) => (
+        <span className="text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded font-medium">
+          {alert.category.replace(/_/g, ' ')}
+        </span>
+      )
+    },
+    {
+      header: 'Available Stock',
+      align: 'right' as const,
+      render: (alert: LowStockAlertDto) => (
+        <span className="font-mono font-bold text-red-600">
+          {Number(alert.currentStock).toLocaleString('en-IN')} {alert.uom}
+        </span>
+      )
+    },
+    {
+      header: 'Reorder Threshold',
+      align: 'right' as const,
+      render: (alert: LowStockAlertDto) => (
+        <span className="font-mono text-gray-600">
+          {Number(alert.reorderPoint).toLocaleString('en-IN')} {alert.uom}
+        </span>
+      )
+    },
+    {
+      header: 'Shortage Deficit',
+      align: 'right' as const,
+      render: (alert: LowStockAlertDto) => (
+        <span className="font-mono font-bold text-amber-700">
+          -{Number(alert.shortageQuantity).toLocaleString('en-IN')} {alert.uom}
+        </span>
+      )
+    },
+    {
+      header: 'Urgency',
+      align: 'center' as const,
+      render: (alert: LowStockAlertDto) => (
+        <Badge
+          variant={
+            alert.alertLevel === 'CRITICAL' || alert.alertLevel === 'OUT_OF_STOCK'
+              ? 'danger'
+              : 'warning'
+          }
+        >
+          {alert.alertLevel}
+        </Badge>
+      )
+    },
+    {
+      header: 'Action',
+      align: 'center' as const,
+      render: (alert: LowStockAlertDto) => (
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => onOpenPrModal(alert.itemId)}
+          className="text-xs font-bold"
+        >
+          <Plus className="w-3 h-3 mr-1" />
+          Create Indent
+        </Button>
+      )
+    }
+  ];
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {/* Alert Header Summary */}
-      <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-lg flex items-center justify-between">
+      <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-lg flex items-center justify-between shadow-sm">
         <div className="flex items-center space-x-3">
-          <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0" />
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
           <div>
-            <h3 className="font-bold text-amber-900 text-sm">Active Low-Stock & Reorder Deficiencies</h3>
-            <p className="text-xs text-amber-700">
-              Items whose physical stock has breached configured minimum or reorder thresholds.
+            <h3 className="font-bold text-amber-950 text-sm">Active Low-Stock & Reorder Deficiencies</h3>
+            <p className="text-xs text-amber-800">
+              Items whose physical book stock has breached configured safety or reorder thresholds.
             </p>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
-          <Badge variant="red" className="font-bold font-mono">
-            {alerts.length} Items Require Action
+        <div className="flex items-center space-x-3">
+          <Badge variant="danger" className="font-bold font-mono">
+            {alerts.length} Deficiencies
           </Badge>
-          <Button variant="outline" size="sm" onClick={onRefresh} className="text-xs">
+          <Button variant="outline" size="sm" onClick={onRefresh} loading={loading} className="text-xs">
             <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
@@ -432,74 +520,13 @@ export const LowStockAlertsSubView: React.FC<LowStockAlertsProps> = ({
       </div>
 
       {/* Alerts Table */}
-      <Card className="border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-charcoal-900 text-white font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Item Code</th>
-                <th className="py-3 px-4">Description</th>
-                <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4 text-right">Available Stock</th>
-                <th className="py-3 px-4 text-right">Reorder Threshold</th>
-                <th className="py-3 px-4 text-right">Shortage Deficit</th>
-                <th className="py-3 px-4 text-center">Urgency</th>
-                <th className="py-3 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {alerts.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-500">
-                    <CheckCircle className="w-8 h-8 mx-auto text-emerald-500 mb-2" />
-                    <p className="font-semibold text-gray-800">All inventory items are currently at adequate levels.</p>
-                    <p className="text-xs text-gray-400 mt-0.5">No critical shortages or low stock alerts detected.</p>
-                  </td>
-                </tr>
-              ) : (
-                alerts.map(alert => (
-                  <tr key={alert.id} className="hover:bg-amber-50/40 transition">
-                    <td className="py-2.5 px-4 font-mono font-bold text-gray-900">{alert.itemCode}</td>
-                    <td className="py-2.5 px-4 font-semibold text-gray-800">{alert.itemName}</td>
-                    <td className="py-2.5 px-4 text-gray-600">{alert.category.replace('_', ' ')}</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-red-600">
-                      {alert.currentStock} {alert.uom}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-gray-500">
-                      {alert.reorderPoint} {alert.uom}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-amber-700">
-                      -{alert.shortageQuantity} {alert.uom}
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Badge
-                        variant={
-                          alert.alertLevel === 'CRITICAL' || alert.alertLevel === 'OUT_OF_STOCK'
-                            ? 'red'
-                            : 'amber'
-                        }
-                      >
-                        {alert.alertLevel}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 px-4 text-center">
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => onOpenPrModal(alert.itemId)}
-                        className="text-[11px] font-bold py-1 px-2.5 bg-gold-500 hover:bg-gold-600 text-charcoal-950"
-                      >
-                        <Plus className="w-3 h-3 mr-1" />
-                        Create Indent
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <DataTable
+        columns={alertColumns}
+        data={alerts}
+        keyExtractor={alert => alert.id}
+        isLoading={loading}
+        emptyMessage="All inventory items are currently at adequate reserve levels. No shortages detected."
+      />
     </div>
   );
 };

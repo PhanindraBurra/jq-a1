@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Button, Input, Select } from '../../../components/ui';
+import { Modal, Button, Input, Select, SearchableSelect, SearchableSelectOption } from '../../../components/ui';
 import {
   ItemMasterDto,
   EquipmentAssetDto,
@@ -311,18 +311,21 @@ export const NewRequisitionModal: React.FC<NewRequisitionModalProps> = ({
           </div>
 
           <div className="col-span-2">
-            <label className="font-semibold text-gray-700 block mb-1">Material Item *</label>
-            <select
+            <SearchableSelect
+              label="Material Item"
+              required
               value={itemId}
-              onChange={e => setItemId(e.target.value)}
-              className="w-full border border-gray-300 rounded p-2 text-xs bg-white"
-            >
-              {items.map(i => (
-                <option key={i.id} value={i.id}>
-                  {i.itemCode} — {i.name} (Stock: {i.currentStock} {i.baseUom})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setItemId(val)}
+              options={items.map((i) => ({
+                value: i.id,
+                label: `${i.itemCode} — ${i.name}`,
+                sublabel: `Location: ${i.storageLocation || 'Store'} • Criticality: ${i.criticality || 'STANDARD'}`,
+                badge: `${i.currentStock} ${i.baseUom}`
+              }))}
+              placeholder="Search or select material item..."
+              searchPlaceholder="Search by item code, description, location..."
+              emptyMessage="No material items found in catalog."
+            />
           </div>
 
           <div>
@@ -455,18 +458,21 @@ export const DieselDispenseModal: React.FC<DieselDispenseModalProps> = ({
 
           {targetType === 'EQUIPMENT' ? (
             <div className="col-span-2">
-              <label className="font-semibold text-gray-700 block mb-1">Plant Machine Asset *</label>
-              <select
+              <SearchableSelect
+                label="Plant Machine Asset"
+                required
                 value={equipmentId}
-                onChange={e => setEquipmentId(e.target.value)}
-                className="w-full border border-gray-300 rounded p-2 text-xs bg-white"
-              >
-                {equipment.map(eq => (
-                  <option key={eq.id} value={eq.id}>
-                    {eq.assetCode} — {eq.name} ({eq.location})
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setEquipmentId(val)}
+                options={equipment.map((eq) => ({
+                  value: eq.id,
+                  label: `${eq.assetCode} — ${eq.name}`,
+                  sublabel: `Location: ${eq.location} • Model: ${eq.modelNumber}`,
+                  badge: eq.category || 'ASSET'
+                }))}
+                placeholder="Search or select machine asset..."
+                searchPlaceholder="Search machine code, name, location..."
+                emptyMessage="No equipment assets found."
+              />
             </div>
           ) : (
             <div className="col-span-2">

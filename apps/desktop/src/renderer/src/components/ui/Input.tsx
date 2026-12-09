@@ -33,7 +33,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
         </label>
       )}
 
-      <div className="relative flex items-center rounded border border-qbgray-border bg-white shadow-sm focus-within:border-qbblue focus-within:ring-1 focus-within:ring-qbblue overflow-hidden">
+      <div
+        className={`relative flex items-center rounded border bg-white shadow-sm overflow-hidden ${
+          error
+            ? 'border-red-500 focus-within:border-red-500 focus-within:ring-1 focus-within:ring-red-500'
+            : 'border-qbgray-border focus-within:border-qbblue focus-within:ring-1 focus-within:ring-qbblue'
+        }`}
+      >
         {prefixText && (
           <span className="px-2.5 py-1.5 bg-gray-50 border-r border-qbgray-border text-xs text-qbgray-muted font-medium select-none">
             {prefixText}
